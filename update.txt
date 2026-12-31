@@ -29,3 +29,11 @@ Xenon Game - update log
   - Outdoor: mushroom cloud (stem + cap + dark core + ground ring).
   - Indoor (ceiling < 10 m): dense smoke that fills the room, blocked by walls/ceiling, does not pass through.
   - index.html now 1794381 bytes (fully local, no CDN).
+
+[2026-12-31] Smoke + grenade collision fixes:
+  - Smoke particles are pushed out of all solid colliders every frame: no smoke through walls, floors or obstacles (indoor and outdoor).
+  - Indoor smoke now barely rises (0.12 instead of 0.55) so it hangs low like real smoke.
+  - Smoke stays under the ceiling (lim.ceil) and inside walls (24-direction wall limit instead of 12).
+  - Fewer smoke particles per burst (indoor 36+8, outdoor 12+22+8+10) and SMK_MAX 180 instead of 240: less lag.
+  - Grenades move in small substeps (max 0.12 m per step): no phasing through thin walkable surfaces.
+  - index.html now 1795796 bytes.
