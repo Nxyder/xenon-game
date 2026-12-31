@@ -2302,10 +2302,16 @@ function sfx(name, vol = 1, pan = 0) {
       _noise(o, 0.04, 0.08 * v, 'bandpass', 1400, 600, 1.0);
       break;
     case 'explosion':
-      _noise(o, 0.85, 0.95 * v, 'lowpass', 700, 70, 0.6);
-      _noise(o, 0.16, 0.65 * v, 'highpass', 1800, 500, 0.5);
-      _tone(o, 'sawtooth', 92, 26, 0.55, 0.6 * v);
-      _noise(o, 1.1, 0.22 * v, 'lowpass', 300, 90, 0.6, 0.06);
+      // atoombom-achtig: scherpe knal, zware sub-bass dreun, lang naklinkende donder en een tweede golf
+      _noise(o, 0.09, 0.9 * v, 'highpass', 2600, 900, 0.5);
+      _noise(o, 0.32, 0.8 * v, 'bandpass', 1100, 260, 0.6);
+      _tone(o, 'sawtooth', 125, 22, 1.5, 0.9 * v);
+      _tone(o, 'sine', 72, 17, 2.3, 0.9 * v, 0.02);
+      _tone(o, 'square', 56, 20, 1.2, 0.45 * v);
+      _noise(o, 2.7, 0.85 * v, 'lowpass', 430, 42, 0.7);
+      _noise(o, 1.9, 0.45 * v, 'lowpass', 150, 38, 0.6, 0.10);
+      _noise(o, 1.7, 0.4 * v, 'lowpass', 270, 50, 0.6, 0.45);
+      _tone(o, 'sine', 48, 19, 1.5, 0.5 * v, 0.4);
       break;
     case 'ui':
       _tone(o, 'triangle', 880, 1100, 0.05, 0.12 * v);
@@ -2339,7 +2345,9 @@ function sfx3d(name, vol, listener, x, y, z) {
   if (!AC) return;
   const dx = x - listener.x, dz = z - listener.z;
   const d = Math.hypot(dx, dz) + 0.001;
-  const att = clamp(1 - d / 42, 0, 1);
+  // een bom is veel verder te horen dan een wapen
+  const range = name === 'explosion' ? 110 : 42;
+  const att = clamp(1 - d / range, 0, 1);
   if (att <= 0.01) return;
   const pan = clamp(dx / (Math.abs(dz) + 4), -1, 1) * 0.6;
   sfx(name, vol * att * att, pan);
@@ -5545,24 +5553,36 @@ function spawnSmoke(x, y, z, vx, vy, vz, size, life, alpha, tone) {
   smkAny = true; smkPoints.visible = true;
 }
 function spawnSmokeBurst(x, y, z) {
-  // veel rokend: een dichte donkere kern, een bredere grijze wolk en een lage stofring over de grond
+  // paddestoelwolk: steel (snel stijgend), hoed (breed uitwaaierend bovenin), donkere kern,
+  // lichte buitenwolk en een lage stofring over de grond.
+  const gy = Math.max(0.1, y);
+  // steel
+  for (let i = 0; i < 18; i++) {
+    const a = Math.random() * TAU, r = Math.random() * 0.5;
+    spawnSmoke(x + Math.cos(a) * r, gy + Math.random() * 0.6, z + Math.sin(a) * r,
+      Math.cos(a) * (0.3 + Math.random() * 0.7), 4.0 + Math.random() * 3.0, Math.sin(a) * (0.3 + Math.random() * 0.7),
+      0.62 + Math.random() * 0.5, 2.6 + Math.random() * 1.6, 0.72 + Math.random() * 0.24, 0.22 + Math.random() * 0.2);
+  }
+  // hoed
   for (let i = 0; i < 34; i++) {
-    const a = Math.random() * TAU, r = Math.random() * 1.3;
-    const up = Math.random();
-    spawnSmoke(x + Math.cos(a) * r, y + 0.1 + up * 1.1, z + Math.sin(a) * r,
-      Math.cos(a) * (1.2 + Math.random() * 2.2), 0.7 + Math.random() * 1.7, Math.sin(a) * (1.2 + Math.random() * 2.2),
-      0.85 + Math.random() * 0.95, 2.2 + Math.random() * 2.2, 0.62 + Math.random() * 0.28, 0.32 + Math.random() * 0.26);
+    const a = Math.random() * TAU, r = 0.2 + Math.random() * 0.8;
+    const rf = 1.6 + Math.random() * 2.2;
+    spawnSmoke(x + Math.cos(a) * r, gy + 0.9 + Math.random() * 1.3, z + Math.sin(a) * r,
+      Math.cos(a) * rf, 1.6 + Math.random() * 2.0, Math.sin(a) * rf,
+      0.95 + Math.random() * 0.95, 2.4 + Math.random() * 2.0, 0.66 + Math.random() * 0.28, 0.3 + Math.random() * 0.3);
   }
-  for (let i = 0; i < 14; i++) {
-    const a = Math.random() * TAU, r = Math.random() * 0.7;
-    spawnSmoke(x + Math.cos(a) * r, y + 0.15 + Math.random() * 0.5, z + Math.sin(a) * r,
-      Math.cos(a) * (0.5 + Math.random() * 1.0), 0.4 + Math.random() * 0.9, Math.sin(a) * (0.5 + Math.random() * 1.0),
-      1.0 + Math.random() * 0.7, 2.6 + Math.random() * 1.8, 0.7 + Math.random() * 0.25, 0.12 + Math.random() * 0.1);
-  }
+  // donkere kern
   for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * TAU + Math.random() * 0.4;
-    spawnSmoke(x + Math.cos(a) * 0.4, Math.max(0.2, y - 0.05), z + Math.sin(a) * 0.4,
-      Math.cos(a) * (2.6 + Math.random() * 1.8), 0.12 + Math.random() * 0.25, Math.sin(a) * (2.6 + Math.random() * 1.8),
+    const a = Math.random() * TAU, r = Math.random() * 0.6;
+    spawnSmoke(x + Math.cos(a) * r, gy + 0.2 + Math.random() * 0.6, z + Math.sin(a) * r,
+      Math.cos(a) * (0.5 + Math.random() * 0.9), 1.2 + Math.random() * 1.4, Math.sin(a) * (0.5 + Math.random() * 0.9),
+      1.0 + Math.random() * 0.6, 2.8 + Math.random() * 1.8, 0.7 + Math.random() * 0.25, 0.1 + Math.random() * 0.1);
+  }
+  // stofring over de grond
+  for (let i = 0; i < 14; i++) {
+    const a = (i / 14) * TAU + Math.random() * 0.4;
+    spawnSmoke(x + Math.cos(a) * 0.4, Math.max(0.2, gy - 0.05), z + Math.sin(a) * 0.4,
+      Math.cos(a) * (3.0 + Math.random() * 2.4), 0.12 + Math.random() * 0.3, Math.sin(a) * (3.0 + Math.random() * 2.4),
       0.7 + Math.random() * 0.5, 1.4 + Math.random() * 1.0, 0.45 + Math.random() * 0.2, 0.42 + Math.random() * 0.2);
   }
 }
@@ -6396,7 +6416,20 @@ function updateGrenades(dt) {
 }
 function grenadeExplosionFx(x, y, z, remote) {
   const cx = x, cy = Math.max(y, 0.12), cz = z;
-  triggerFlash(cx, cy + 0.3, cz, 1.9);
+  triggerFlash(cx, cy + 0.4, cz, 3.4);
+  // witte kernflits van de ontploffing
+  for (let i = 0; i < 10; i++) {
+    spawnSpark(cx + (Math.random() - 0.5) * 0.4, cy + 0.3 + Math.random() * 0.6, cz + (Math.random() - 0.5) * 0.4,
+      (Math.random() - 0.5) * 1.5, 1.2 + Math.random() * 2.0, (Math.random() - 0.5) * 1.5,
+      1.0, 0.95, 0.8, 1.6 + Math.random() * 1.6, 0.22 + Math.random() * 0.16, 0);
+  }
+  // opstijgende vuurbal
+  for (let i = 0; i < 16; i++) {
+    const a = Math.random() * TAU, r = Math.random() * 0.9;
+    spawnSpark(cx + Math.cos(a) * r, cy + 0.2 + Math.random() * 0.8, cz + Math.sin(a) * r,
+      Math.cos(a) * (0.4 + Math.random() * 1.4), 2.2 + Math.random() * 2.6, Math.sin(a) * (0.4 + Math.random() * 1.4),
+      1.0, 0.62 + Math.random() * 0.3, 0.24, 0.9 + Math.random() * 1.1, 0.30 + Math.random() * 0.26, -1.5);
+  }
   // vuurvonken die wegschieten
   for (let i = 0; i < 34; i++) {
     const a = Math.random() * TAU, e = Math.random() * PI - PI * 0.5, sp = 2.5 + Math.random() * 7;
@@ -6410,7 +6443,13 @@ function grenadeExplosionFx(x, y, z, remote) {
       1.0, 0.72, 0.3, 0.9 + Math.random() * 0.9, 0.16 + Math.random() * 0.12, 0);
   }
   spawnSmokeBurst(cx, cy + 0.2, cz);
-  if (remote) sfx3d('explosion', 1.1, listenerPos(), x, y, z); else sfx('explosion', 0.9);
+  // camera-schok voor de lokale speler (korter bij = harder)
+  if (!remote && localEnt && localEnt.alive) {
+    const sdx = localEnt.x - x, sdz = localEnt.z - z;
+    const k = clamp01(1 - Math.hypot(sdx, sdz) / 22);
+    if (k > 0) localEnt.camDip = Math.min(0.3, (localEnt.camDip || 0) + 0.28 * k);
+  }
+  if (remote) sfx3d('explosion', 1.15, listenerPos(), x, y, z); else sfx('explosion', 1.0);
 }
 function explodeGrenade(g) {
   const x = g.x, y = g.y, z = g.z, owner = g.owner;
