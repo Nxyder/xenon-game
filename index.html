@@ -3401,7 +3401,7 @@ function rayGridCands(ox, oz, dx, dz, maxT) {
   }
   return _rayCand;
 }
-function rayWorld(ox, oy, oz, dx, dy, dz, maxT, outN, skipOwner = 0, cands = null, ignoreFloor = false) {
+function rayWorld(ox, oy, oz, dx, dy, dz, maxT, outN, skipOwner = 0, cands = null, ignoreFloor = false, includeNoRay = false) {
   let best = maxT, hit = false;
   let bnx = 0, bny = 1, bnz = 0;
   if (!ignoreFloor && dy < -1e-6) {
@@ -3411,7 +3411,7 @@ function rayWorld(ox, oy, oz, dx, dy, dz, maxT, outN, skipOwner = 0, cands = nul
   const list = cands || (COL_GRID ? rayGridCands(ox, oz, dx, dz, maxT) : COLLIDERS);
   for (let i = 0; i < list.length; i++) {
     const c = list[i];
-    if (!c || c.noRay) continue;
+    if (!c || (c.noRay && !includeNoRay)) continue;
     if (skipOwner && c.owner === skipOwner) continue;
     const a = c.aabb;
     // snelle AABB-reject
@@ -5584,12 +5584,12 @@ function spawnSmokeBurst(x, y, z) {
   const gy = Math.max(0.1, y);
   // ruimte checken: plafond dichtbij = kamer -> dikke wolk die de hele ruimte vult;
   // open lucht -> kleine atoombom: paddestoelwolk die omhoog gaat.
-  const up = rayWorld(x, gy + 0.7, z, 0, 1, 0, 40, null, 0, null, true);
+  const up = rayWorld(x, gy + 0.7, z, 0, 1, 0, 40, null, 0, null, true, true);
   if (up < 10) {
     const lim = { ox: x, oz: z, ceil: gy + 0.7 + up - 0.4, dirs: [] };
     for (let i = 0; i < 24; i++) {
       const a = (i / 24) * TAU;
-      lim.dirs.push(Math.min(rayWorld(x, gy + 1.0, z, Math.cos(a), 0, Math.sin(a), 14, null, 0, null, true), 14));
+      lim.dirs.push(Math.min(rayWorld(x, gy + 1.0, z, Math.cos(a), 0, Math.sin(a), 14, null, 0, null, true, true), 14));
     }
     // veel rook, snel naar alle kanten, weinig omhoog -> vult de hele kamer, niet door het plafond
     for (let i = 0; i < 36; i++) {
@@ -5655,7 +5655,7 @@ function updateSmoke(dt) {
     s.vx *= drag; s.vz *= drag; s.vy = s.vy * drag + (s.lim ? 0.12 : 0.55) * dt;
     s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt;
     if (s.y < 0.15) { s.y = 0.15; if (s.vy < 0) s.vy = -s.vy * 0.2; }
-    // rook niet door muren/obstakels: houd partikels uit colliders
+    // rook niet door muren/vloeren/obstakels: houd partikels uit colliders (ook dunne vloeren)
     const _cl = colCellList(s.x, s.z);
     for (let _ci = 0; _ci < _cl.length; _ci++) {
       const _c = _cl[_ci];
@@ -5665,17 +5665,27 @@ function updateSmoke(dt) {
       if (Math.abs(_lx) >= _c.hx || Math.abs(_lz) >= _c.hz) continue;
       if (s.y < _c.y0 || s.y > _c.y1) continue;
       const _px = _c.hx - Math.abs(_lx), _pz = _c.hz - Math.abs(_lz);
-      if (_px < _pz) {
+      const _pyUp = _c.y1 - s.y, _pyDown = s.y - _c.y0;
+      const _py = Math.min(_pyUp, _pyDown);
+      if (_px <= _pz && _px <= _py) {
         const _sgn = _lx >= 0 ? 1 : -1;
         s.x += _c.cos * _sgn * (_px + 0.02);
         s.z += -_c.sin * _sgn * (_px + 0.02);
-      } else {
+        s.vx *= 0.3;
+      } else if (_pz <= _py) {
         const _sgn = _lz >= 0 ? 1 : -1;
         s.x += _c.sin * _sgn * (_pz + 0.02);
         s.z += _c.cos * _sgn * (_pz + 0.02);
+        s.vz *= 0.3;
+      } else {
+        if (_pyUp < _pyDown) { s.y = _c.y1 + 0.02; if (s.vy < 0) s.vy = 0; }
+        else { s.y = _c.y0 - 0.02; if (s.vy > 0) s.vy = 0; }
+        s.vy *= 0.3;
       }
-      s.vx *= 0.3; s.vz *= 0.3;
     }
+    // vloeren die toch doorgelaten zijn: zet deeltje boven de hoogste vloer onder het deeltje
+    const _sup = supportAt(s.x, s.z, s.y + 1.5);
+    if (_sup > s.y) { s.y = _sup + 0.02; if (s.vy < 0) s.vy = 0; }
     const lm = s.lim;
     if (lm) {
       if (s.y > lm.ceil) { s.y = lm.ceil; if (s.vy > 0) s.vy = 0; }
@@ -6490,7 +6500,7 @@ function updateGrenades(dt) {
       for (let si = 0; si < steps && !bounced; si++) {
         const slen = Math.hypot(sdx, sdy, sdz);
         if (slen <= 1e-9) break;
-        const t = rayWorld(g.x, g.y, g.z, sdx / slen, sdy / slen, sdz / slen, slen + 0.05, HIT_NORMAL, 0, null, false);
+        const t = rayWorld(g.x, g.y, g.z, sdx / slen, sdy / slen, sdz / slen, slen + 0.05, HIT_NORMAL, 0, null, false, true);
         if (t <= slen + 0.05) {
           const nx = HIT_NORMAL.x, ny = HIT_NORMAL.y, nz = HIT_NORMAL.z;
           const rem = Math.max(0, slen - t);
