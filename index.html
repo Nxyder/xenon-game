@@ -5538,7 +5538,7 @@ function updateSparks(dt) {
 function clearSparks() { for (const s of SPARKS) s.active = false; spkPos.fill(0); spkSize.fill(0); spkAlpha.fill(0); spkGeo.attributes.aSize.needsUpdate = true; spkGeo.attributes.aAlpha.needsUpdate = true; spkAny = false; spkDrawn = false; spkPoints.visible = false; }
 
 // ---------- rook (zachte grijze billboards voor explosies) ----------
-const SMK_MAX = 240;
+const SMK_MAX = 180;
 const smkGeo = new THREE.BufferGeometry();
 const smkPos = new Float32Array(SMK_MAX * 3), smkCol = new Float32Array(SMK_MAX * 3), smkSize = new Float32Array(SMK_MAX), smkAlpha = new Float32Array(SMK_MAX);
 smkGeo.setAttribute('position', new THREE.BufferAttribute(smkPos, 3).setUsage(THREE.DynamicDrawUsage));
@@ -5587,19 +5587,19 @@ function spawnSmokeBurst(x, y, z) {
   const up = rayWorld(x, gy + 0.7, z, 0, 1, 0, 40, null, 0, null, true);
   if (up < 10) {
     const lim = { ox: x, oz: z, ceil: gy + 0.7 + up - 0.4, dirs: [] };
-    for (let i = 0; i < 12; i++) {
-      const a = (i / 12) * TAU;
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * TAU;
       lim.dirs.push(Math.min(rayWorld(x, gy + 1.0, z, Math.cos(a), 0, Math.sin(a), 14, null, 0, null, true), 14));
     }
     // veel rook, snel naar alle kanten, weinig omhoog -> vult de hele kamer, niet door het plafond
-    for (let i = 0; i < 64; i++) {
+    for (let i = 0; i < 36; i++) {
       const a = Math.random() * TAU, sp = 1.6 + Math.random() * 4.2, r = Math.random() * 0.5;
       spawnSmoke(x + Math.cos(a) * r, gy + 0.2 + Math.random() * 1.5, z + Math.sin(a) * r,
         Math.cos(a) * sp, 0.15 + Math.random() * 0.8, Math.sin(a) * sp,
         0.9 + Math.random() * 1.0, 3.2 + Math.random() * 2.6, 0.72 + Math.random() * 0.26, 0.18 + Math.random() * 0.34, lim);
     }
     // extra donkere kern vlak bij de explosie
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < 8; i++) {
       const a = Math.random() * TAU, r = Math.random() * 0.6;
       spawnSmoke(x + Math.cos(a) * r, gy + 0.2 + Math.random() * 0.9, z + Math.sin(a) * r,
         Math.cos(a) * (0.6 + Math.random()), 0.4 + Math.random() * 0.9, Math.sin(a) * (0.6 + Math.random()),
@@ -5610,14 +5610,14 @@ function spawnSmokeBurst(x, y, z) {
   // open lucht: paddestoelwolk met steel (snel stijgend), hoed (breed uitwaaierend bovenin), donkere kern,
   // lichte buitenwolk en een lage stofring over de grond.
   // steel
-  for (let i = 0; i < 18; i++) {
+  for (let i = 0; i < 12; i++) {
     const a = Math.random() * TAU, r = Math.random() * 0.5;
     spawnSmoke(x + Math.cos(a) * r, gy + Math.random() * 0.6, z + Math.sin(a) * r,
       Math.cos(a) * (0.3 + Math.random() * 0.7), 4.0 + Math.random() * 3.0, Math.sin(a) * (0.3 + Math.random() * 0.7),
       0.62 + Math.random() * 0.5, 2.6 + Math.random() * 1.6, 0.72 + Math.random() * 0.24, 0.22 + Math.random() * 0.2);
   }
   // hoed
-  for (let i = 0; i < 34; i++) {
+  for (let i = 0; i < 22; i++) {
     const a = Math.random() * TAU, r = 0.2 + Math.random() * 0.8;
     const rf = 1.6 + Math.random() * 2.2;
     spawnSmoke(x + Math.cos(a) * r, gy + 0.9 + Math.random() * 1.3, z + Math.sin(a) * r,
@@ -5625,14 +5625,14 @@ function spawnSmokeBurst(x, y, z) {
       0.95 + Math.random() * 0.95, 2.4 + Math.random() * 2.0, 0.66 + Math.random() * 0.28, 0.3 + Math.random() * 0.3);
   }
   // donkere kern
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0; i < 8; i++) {
     const a = Math.random() * TAU, r = Math.random() * 0.6;
     spawnSmoke(x + Math.cos(a) * r, gy + 0.2 + Math.random() * 0.6, z + Math.sin(a) * r,
       Math.cos(a) * (0.5 + Math.random() * 0.9), 1.2 + Math.random() * 1.4, Math.sin(a) * (0.5 + Math.random() * 0.9),
       1.0 + Math.random() * 0.6, 2.8 + Math.random() * 1.8, 0.7 + Math.random() * 0.25, 0.1 + Math.random() * 0.1);
   }
   // stofring over de grond
-  for (let i = 0; i < 14; i++) {
+  for (let i = 0; i < 10; i++) {
     const a = (i / 14) * TAU + Math.random() * 0.4;
     spawnSmoke(x + Math.cos(a) * 0.4, Math.max(0.2, gy - 0.05), z + Math.sin(a) * 0.4,
       Math.cos(a) * (3.0 + Math.random() * 2.4), 0.12 + Math.random() * 0.3, Math.sin(a) * (3.0 + Math.random() * 2.4),
@@ -5652,14 +5652,35 @@ function updateSmoke(dt) {
     if (s.t >= s.life) { s.active = false; continue; }
     const k = s.t / s.life;
     const drag = Math.exp(-1.1 * dt);
-    s.vx *= drag; s.vz *= drag; s.vy = s.vy * drag + 0.55 * dt;
+    s.vx *= drag; s.vz *= drag; s.vy = s.vy * drag + (s.lim ? 0.12 : 0.55) * dt;
     s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt;
     if (s.y < 0.15) { s.y = 0.15; if (s.vy < 0) s.vy = -s.vy * 0.2; }
+    // rook niet door muren/obstakels: houd partikels uit colliders
+    const _cl = colCellList(s.x, s.z);
+    for (let _ci = 0; _ci < _cl.length; _ci++) {
+      const _c = _cl[_ci];
+      if (!_c || _c.solid === false) continue;
+      const _ddx = s.x - _c.x, _ddz = s.z - _c.z;
+      const _lx = _c.cos * _ddx - _c.sin * _ddz, _lz = _c.sin * _ddx + _c.cos * _ddz;
+      if (Math.abs(_lx) >= _c.hx || Math.abs(_lz) >= _c.hz) continue;
+      if (s.y < _c.y0 || s.y > _c.y1) continue;
+      const _px = _c.hx - Math.abs(_lx), _pz = _c.hz - Math.abs(_lz);
+      if (_px < _pz) {
+        const _sgn = _lx >= 0 ? 1 : -1;
+        s.x += _c.cos * _sgn * (_px + 0.02);
+        s.z += -_c.sin * _sgn * (_px + 0.02);
+      } else {
+        const _sgn = _lz >= 0 ? 1 : -1;
+        s.x += _c.sin * _sgn * (_pz + 0.02);
+        s.z += _c.cos * _sgn * (_pz + 0.02);
+      }
+      s.vx *= 0.3; s.vz *= 0.3;
+    }
     const lm = s.lim;
     if (lm) {
       if (s.y > lm.ceil) { s.y = lm.ceil; if (s.vy > 0) s.vy = 0; }
       const dx = s.x - lm.ox, dz = s.z - lm.oz;
-      const di = Math.round(((Math.atan2(dz, dx) + TAU) % TAU) / TAU * 12) % 12;
+      const di = Math.round(((Math.atan2(dz, dx) + TAU) % TAU) / TAU * 24) % 24;
       const mr = lm.dirs[di] - 0.35;
       if (mr > 0.2) {
         const d = Math.sqrt(dx * dx + dz * dz);
@@ -6461,18 +6482,28 @@ function updateGrenades(dt) {
     let dx = g.vx * dt, dy = g.vy * dt, dz = g.vz * dt;
     const len = Math.hypot(dx, dy, dz);
     if (len > 1e-7) {
-      const t = rayWorld(g.x, g.y, g.z, dx / len, dy / len, dz / len, len + 0.05, HIT_NORMAL, 0, null, false);
-      if (t <= len + 0.05) {
-        const nx = HIT_NORMAL.x, ny = HIT_NORMAL.y, nz = HIT_NORMAL.z;
-        const rem = Math.max(0, len - t);
-        g.x += dx / len * t + nx * 0.035; g.y += dy / len * t + ny * 0.035; g.z += dz / len * t + nz * 0.035;
-        const vn = g.vx * nx + g.vy * ny + g.vz * nz;
-        if (vn < 0) { g.vx -= 1.45 * vn * nx; g.vy -= 1.45 * vn * ny; g.vz -= 1.45 * vn * nz; }
-        g.vx *= 0.55; g.vy *= 0.55; g.vz *= 0.55;
-        g.sx *= 0.55; g.sy *= 0.55; g.sz *= 0.55;
-        g.x += dx / len * rem * 0.35; g.z += dz / len * rem * 0.35;
-        if (rem > 0.01 && vn < -1.5) sfx3d('bounce', 0.35, listenerPos(), g.x, g.y, g.z);
-      } else { g.x += dx; g.y += dy; g.z += dz; }
+      // in kleine stapjes bewegen, zodat dunne oppervlakken niet doorgelaten worden
+      const maxStep = 0.12;
+      const steps = Math.max(1, Math.ceil(len / maxStep));
+      const sdx = dx / steps, sdy = dy / steps, sdz = dz / steps;
+      let bounced = false;
+      for (let si = 0; si < steps && !bounced; si++) {
+        const slen = Math.hypot(sdx, sdy, sdz);
+        if (slen <= 1e-9) break;
+        const t = rayWorld(g.x, g.y, g.z, sdx / slen, sdy / slen, sdz / slen, slen + 0.05, HIT_NORMAL, 0, null, false);
+        if (t <= slen + 0.05) {
+          const nx = HIT_NORMAL.x, ny = HIT_NORMAL.y, nz = HIT_NORMAL.z;
+          const rem = Math.max(0, slen - t);
+          g.x += sdx / slen * t + nx * 0.035; g.y += sdy / slen * t + ny * 0.035; g.z += sdz / slen * t + nz * 0.035;
+          const vn = g.vx * nx + g.vy * ny + g.vz * nz;
+          if (vn < 0) { g.vx -= 1.45 * vn * nx; g.vy -= 1.45 * vn * ny; g.vz -= 1.45 * vn * nz; }
+          g.vx *= 0.55; g.vy *= 0.55; g.vz *= 0.55;
+          g.sx *= 0.55; g.sy *= 0.55; g.sz *= 0.55;
+          if (rem > 0.01) { g.x += sdx / slen * rem * 0.35; g.z += sdz / slen * rem * 0.35; }
+          if (rem > 0.01 && vn < -1.5) sfx3d('bounce', 0.35, listenerPos(), g.x, g.y, g.z);
+          bounced = true;
+        } else { g.x += sdx; g.y += sdy; g.z += sdz; }
+      }
     }
     g.rx += g.sx * dt; g.ry += g.sy * dt; g.rz += g.sz * dt;
     syncGrenadeVisual(g);
