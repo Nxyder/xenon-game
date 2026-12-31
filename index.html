@@ -5689,7 +5689,16 @@ function updateSmoke(dt) {
     if (_sup > s.y) { s.y = _sup + 0.02; if (s.vy < 0) s.vy = 0; }
     const lm = s.lim;
     if (lm) {
-      if (s.y > lm.ceil - 0.5) { s.y = lm.ceil - 0.5; if (s.vy > 0) s.vy = 0; }
+      // plafond: houd de hele sprite (inclusief zijn straal) onder het plafond,
+      // zodat rook niet 'er boven uit' steekt. Geen verkleining, wel afsnijden.
+      const _sizeNow = s.s0 * (1.0 + 3.1 * k);
+      const _depth = Math.max(0.3, Math.hypot(s.x - camera.position.x, s.y - camera.position.y, s.z - camera.position.z));
+      const _pxSize = Math.min(300, _sizeNow * 420 / _depth);
+      const _focal = (VH / 2) / Math.tan((camera.fov * Math.PI) / 360);
+      const _worldR = (_pxSize * _depth / Math.max(1, _focal)) / 2;
+      const _upY = camera.matrixWorld.elements[5];
+      const _maxY = lm.ceil - _worldR * Math.max(0.25, Math.abs(_upY));
+      if (s.y > _maxY) { s.y = Math.max(0.15, _maxY); if (s.vy > 0) s.vy = 0; }
       if (lm.dirs) {
         const dx = s.x - lm.ox, dz = s.z - lm.oz;
         const di = Math.round(((Math.atan2(dz, dx) + TAU) % TAU) / TAU * 24) % 24;
