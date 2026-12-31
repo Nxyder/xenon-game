@@ -5534,7 +5534,7 @@ function updateZoneVisual(dt, zone, active, colorHex) {
 // ---------- 2D overlay: nametags ----------
 const fxc = el.fx.getContext('2d');
 const _projV = new THREE.Vector3(), _camDir = new THREE.Vector3();
-let tagEntities = [], tagLocal = null, tagFriendlyFn = () => false, tagEnabled = false, tagsDrawn = false, tagDirty = null, fxHidden = false;
+let tagEntities = [], tagLocal = null, tagEnabled = false, tagsDrawn = false, tagDirty = null, fxHidden = false;
 function setFxVisible(on) {
   if (fxHidden === !on) return;
   fxHidden = !on;
@@ -5542,6 +5542,7 @@ function setFxVisible(on) {
   if (el.fx) el.fx.style.visibility = on ? '' : 'hidden';
 }
 function clearFx() { fxc.setTransform(1, 0, 0, 1, 0, 0); fxc.clearRect(0, 0, el.fx.width, el.fx.height); tagsDrawn = false; tagDirty = null; setFxVisible(false); }
+function tagFriendlyFn(ent) { return !!(localEnt && ent !== localEnt && match && match.mode !== 'ffa' && ent.team === localEnt.team); }
 function drawNametags(dt) {
   if (!tagEnabled) {
     if (tagsDrawn) {
@@ -6675,7 +6676,6 @@ function updateVisuals(dt) {
     const active = match.started && !match.over && gamePhase === 'playing';
     updateVM(dt, active ? localEnt : null);
     tagEntities = entities; tagLocal = localEnt;
-    tagFriendlyFn = (ent) => !!(localEnt && ent !== localEnt && match.mode !== 'ffa' && ent.team === localEnt.team);
     tagEnabled = active && !!localEnt && localEnt.alive;
   } else {
     tagEnabled = false;
