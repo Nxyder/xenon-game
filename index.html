@@ -402,7 +402,8 @@ button{background:none;border:0;cursor:pointer}
 #hud .chat.show{opacity:1}
 #hud .chat .chat-row{display:none}
 #hud .chat.open .chat-row{display:grid;pointer-events:auto}
-#hud .chat .chat-log{max-height:170px;padding:0}
+#hud .chat .chat-log{max-height:40vh;padding:0;overflow-y:auto}
+#hud .chat.open .chat-log{max-height:60vh}
 #hud .chat .cl{background:rgba(10,13,19,.72);animation:msgIn .16s ease-out}
 #hud .chat .cl.sys{background:rgba(10,13,19,.55)}
 #hud .chat .chat-row{margin-top:2px}
@@ -564,7 +565,7 @@ button{background:none;border:0;cursor:pointer}
 /* ============================================================
    XENON LOBBY — KRUNKER-STYLE LAYOUT
    ============================================================ */
-:root{--navw:96px;--chatw:min(280px,27vw)}
+:root{--navw:0px;--chatw:min(280px,27vw)}
 #menu{display:block;background:linear-gradient(180deg,rgba(8,10,14,.5) 0%,rgba(8,10,14,0) 18%,rgba(8,10,14,0) 68%,rgba(8,10,14,.8) 100%)}
 #menu>*{pointer-events:none}
 /* direct children that must take clicks (the #menu>* rule above would otherwise win) */
@@ -591,6 +592,9 @@ button{background:none;border:0;cursor:pointer}
 /* ---- top area ---- */
 .topbar{position:static;height:auto;background:none;border:0;box-shadow:none;padding:0}
 .top-left{position:absolute;left:calc(var(--navw) + 14px);top:12px;display:flex;align-items:center;gap:8px;z-index:6;pointer-events:auto}
+.icon-btn{width:34px;height:34px;border-radius:9px;background:rgba(10,12,16,.78);color:#cfd6e2;display:flex;align-items:center;justify-content:center;transition:background .12s,color .12s}
+.icon-btn:hover{background:rgba(32,38,50,.95);color:#fff}
+.icon-btn svg{width:18px;height:18px;fill:currentColor}
 #nameInput{height:36px;width:150px;border-radius:9px;background:rgba(10,12,16,.78);box-shadow:none;padding:0 11px;font-size:14px;font-weight:700;color:#fff;text-transform:none}
 #nameInput:focus{box-shadow:inset 0 0 0 2px var(--accent)}
 .uid{font-size:11px;font-weight:700;color:#cfd6e2;background:rgba(10,12,16,.78);padding:8px 11px;border-radius:9px;letter-spacing:.04em;text-transform:none;white-space:nowrap}
@@ -603,7 +607,7 @@ button{background:none;border:0;cursor:pointer}
 #loading .brand::before,#loading .brand::after,.mn-box .brand::before,.mn-box .brand::after{display:none}
 
 .action-row{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:nowrap;position:relative;pointer-events:auto}
-.action-row .btn{height:44px;font-size:15px;font-weight:800;border-radius:12px;padding:0 22px;box-shadow:0 3px 0 #b58600;background:var(--accent);color:var(--accent-ink);letter-spacing:.02em}
+.action-row .btn{height:40px;font-size:14px;font-weight:800;border-radius:10px;padding:0 18px;box-shadow:0 1px 0 rgba(0,0,0,.35);background:var(--accent);color:var(--accent-ink);letter-spacing:.02em}
 .action-row .btn:hover{background:#ffd04a;box-shadow:0 4px 0 #b58600;transform:translateY(-1px)}
 .action-row .btn.small{height:34px;font-size:12px;padding:0 12px;border-radius:9px;box-shadow:0 2px 0 rgba(0,0,0,.4)}
 .action-row .btn.ghost{background:rgba(10,12,16,.78);color:#dfe5ee;box-shadow:0 3px 0 rgba(0,0,0,.4);font-size:13px;padding:0 16px}
@@ -685,12 +689,12 @@ button{background:none;border:0;cursor:pointer}
 .class-panel{position:absolute;left:69%;right:auto;top:auto;bottom:max(6px, calc(20.7vh - 124px));transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:2px;z-index:6;text-align:center;pointer-events:auto}
 .cp-name{font-size:46px;font-weight:800;font-style:italic;text-transform:uppercase;color:#fff;line-height:.95;text-shadow:0 4px 0 rgba(0,0,0,.55);-webkit-text-stroke:1.5px #0a0c10;paint-order:stroke fill;white-space:nowrap}
 .cp-weapon{font-size:16px;font-weight:600;color:#e1e6ee;text-shadow:0 2px 0 rgba(0,0,0,.55);margin-bottom:10px}
-.class-panel .btn{height:42px;font-size:15px;font-weight:800;padding:0 22px;border-radius:12px;box-shadow:0 3px 0 #b58600;background:var(--accent);color:var(--accent-ink)}
+.class-panel .btn{height:38px;font-size:14px;font-weight:800;padding:0 18px;border-radius:10px;box-shadow:0 1px 0 rgba(0,0,0,.35);background:var(--accent);color:var(--accent-ink)}
 
 /* ---- chat bottom-left ---- */
 #chatSlot{position:absolute;left:calc(var(--navw) + 14px);bottom:16px;width:var(--chatw);padding:0;background:none;border:0;z-index:8;pointer-events:auto}
 #chatSlot .chat{gap:4px}
-#chatSlot .chat-log{max-height:170px;gap:1px;font-size:13px;padding:0;scrollbar-width:none;background:none}
+#chatSlot .chat-log{max-height:40vh;gap:1px;font-size:13px;padding:0;scrollbar-width:thin;background:none;overflow-y:auto}
 #chatSlot .chat-log::-webkit-scrollbar{display:none}
 #chatSlot .cl{background:none;padding:1px 0;border-radius:0;text-shadow:0 1px 2px rgba(0,0,0,.95);font-weight:600;line-height:1.35}
 #chatSlot .cl .who{font-weight:700}
@@ -982,32 +986,19 @@ button{background:none;border:0;cursor:pointer}
     <div id="stageTags"></div>
   </div>
 
-  <nav class="nav" id="navTabs" aria-label="Main navigation">
-    <button data-nav="play" class="on">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg>
-      <span>Lobby</span>
-    </button>
-    <button data-nav="customize">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.4 3.6a5.5 5.5 0 0 0-7.8 0L11 5.2 9.4 3.6 7.6 5.4 9.2 7 3 13.2V19h5.8l6.2-6.2 1.6 1.6 1.8-1.8-1.6-1.6 1.4-1.4a5.5 5.5 0 0 0 .8-6zM7.4 17H5v-2.4l5.6-5.6 2.4 2.4L7.4 17z"></path></svg>
-      <span>Loadout</span>
-    </button>
-    <button data-nav="profile">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0 2c-5 0-9 2.5-9 5.5V22h18v-2.5c0-3-4-5.5-9-5.5z"></path></svg>
-      <span>Profile</span>
-    </button>
-    <button data-nav="settings">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.4 13a7.8 7.8 0 0 0 0-2l2.1-1.6-2-3.4-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3.3h-4l-.4 2.7a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.4L6.6 11a7.8 7.8 0 0 0 0 2l-2.1 1.6 2 3.4 2.5-1a7.6 7.6 0 0 0 1.7 1l.4 2.7h4l.4-2.7a7.6 7.6 0 0 0 1.7-1l2.5 1 2-3.4-2.2-1.6zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"></path></svg>
-      <span>Settings</span>
-    </button>
-    <button data-nav="map">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4 9 6 3 4v16l6-2 6 2 6-2V2l-6 2zm-1 13.2-4-1.4V6.8l4 1.4v9z"></path></svg>
-      <span>Maps</span>
-    </button>
-  </nav>
 
   <header class="topbar">
     <div class="top-left">
       <input id="nameInput" maxlength="14" autocomplete="off" spellcheck="false" aria-label="Your name">
+      <button id="profileBtn" class="icon-btn" title="Profile" aria-label="Profile">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0 2c-5 0-9 2.5-9 5.5V22h18v-2.5c0-3-4-5.5-9-5.5z"></path></svg>
+      </button>
+      <button id="settingsBtn" class="icon-btn" title="Settings" aria-label="Settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.4 13a7.8 7.8 0 0 0 0-2l2.1-1.6-2-3.4-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3.3h-4l-.4 2.7a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.4L6.6 11a7.8 7.8 0 0 0 0 2l-2.1 1.6 2 3.4 2.5-1a7.6 7.6 0 0 0 1.7 1l.4 2.7h4l.4-2.7a7.6 7.6 0 0 0 1.7-1l2.5 1 2-3.4-2.2-1.6zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"></path></svg>
+      </button>
+      <button id="mapBtn" class="icon-btn" title="Map" aria-label="Map">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4 9 6 3 4v16l6-2 6 2 6-2V2l-6 2zm-1 13.2-4-1.4V6.8l4 1.4v9z"></path></svg>
+      </button>
     </div>
 
     <div class="top-center">
@@ -1129,7 +1120,7 @@ button{background:none;border:0;cursor:pointer}
 
   <div class="map-tag">
     <b id="menuMapName">Neon District</b>
-    <span>XENON <em>v1.0</em></span>
+    <span>XENON</span>
   </div>
 </div>
 
@@ -7936,7 +7927,14 @@ function netClientMsg(buf) {
       break;
     }
     case OP.DENY: { joinFail(r.str() || 'Could not join.'); break; }
-    case OP.MAP: { netPendingMap = r.str32(); break; }
+    case OP.MAP: {
+      const _ms = r.str32();
+      netPendingMap = _ms;
+      if (!net.inMatch) {
+        try { loadMapInBackground(_ms); } catch (e) { }
+      }
+      break;
+    }
     case OP.START: { netClientStart(r); break; }
     case OP.SNAP: { netApplySnap(r); break; }
     case OP.EVENTS: { const n = r.u8(); for (let i = 0; i < n; i++) netApplyEvent(r); break; }
@@ -8627,6 +8625,10 @@ function initUI() {
   buildSettingsUi();
   buildMapUi();
   bindChatUi();
+  const _openOverlay = (tab) => { sfx('ui', 0.5); navOpen(tab); };
+  const pb = $id('profileBtn'); if (pb) pb.addEventListener('click', () => _openOverlay('profile'));
+  const sb = $id('settingsBtn'); if (sb) sb.addEventListener('click', () => _openOverlay('settings'));
+  const mb = $id('mapBtn'); if (mb) mb.addEventListener('click', () => _openOverlay('map'));
   bindInput();
   syncMenuUi();
   renderPartyUi();
@@ -8774,6 +8776,13 @@ function syncMenuUi() {
     else hint = 'You are in the room. The host starts the match.';
     el.setupHint.textContent = hint;
   }
+  const canEditMap = !(net.role === 'client');
+  const mt = $id('mapText'); if (mt) mt.disabled = !canEditMap;
+  const ma = $id('mapApply'); if (ma) ma.disabled = !canEditMap;
+  const ml = $id('mapLoad'); if (ml) ml.disabled = !canEditMap;
+  const mr = $id('mapReset'); if (mr) mr.disabled = !canEditMap;
+  const mf = $id('mapFile'); if (mf) mf.disabled = !canEditMap;
+  const ms = $id('mapStatus'); if (ms && !canEditMap) ms.textContent = 'Only the host can change the map.';
 }
 function kothLimit() { return Math.max(20, +(RULES.modes && RULES.modes.koth && RULES.modes.koth.koth ? (RULES.modes.koth.koth.limit ?? 200) : 200)); }
 
@@ -8836,6 +8845,17 @@ function onClientLobby(m) {
   if (m.inMatch && !m.allowJoin) renderPartyUi('A match is running and does not allow joining.', true);
   else renderPartyUi(m.inMatch ? 'A match is running — you will join when the host lets you in.' : 'Connected — the host starts the match.');
   syncMenuUi(); stageRefresh();
+}
+async function loadMapInBackground(str) {
+  if (!str) return;
+  let obj = null;
+  try { obj = JSON.parse(str); } catch (e) { return; }
+  if (!obj) return;
+  try {
+    await loadMap(obj, { mode: selected.mode });
+    refreshMapUi();
+    if (typeof syncMenuUi === 'function') syncMenuUi();
+  } catch (e) { console.warn('[net] background map load failed', e); }
 }
 
 // ============================================================
@@ -9205,6 +9225,7 @@ async function ensureMapMode(mode) {
 }
 async function applyMapFromEditor() {
   if (mapApplying) return;
+  if (net.role !== 'none' && net.role !== 'host') { toast('Only the host can change the map.', true); return; }
   const mt = $id('mapText');
   let obj;
   try { obj = JSON.parse(mt ? mt.value : ''); } catch (e) { setMapStatus('JSON error: ' + e.message, true); return; }
@@ -9232,6 +9253,7 @@ function onMapLoaded() {
   if (mt && MAP) mt.value = JSON.stringify(MAP, null, 2);
   syncMenuUi();
   if (net.role === 'host' && net.lobby.length > 1) netBroadcastLobby();
+  if (net.role === 'host' && net.conns.length) { try { netSendAll(netMapBuf()); } catch (e) { } }
 }
 
 // ============================================================
