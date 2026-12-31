@@ -1,2 +1,2 @@
-https://envs.sh/IqjHaunU.html
-# thin floor collision for grenades + smoke
+https://envs.sh/MoWL39an.html
+# much more smoke (SMK_MAX 1200)
