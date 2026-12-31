@@ -5535,6 +5535,7 @@ function updateZoneVisual(dt, zone, active, colorHex) {
 const fxc = el.fx.getContext('2d');
 const _projV = new THREE.Vector3(), _camDir = new THREE.Vector3();
 let tagEntities = [], tagLocal = null, tagEnabled = false, tagsDrawn = false, tagDirty = null, fxHidden = false;
+const _tagDirty = { x0: 0, y0: 0, x1: 0, y1: 0 };
 function setFxVisible(on) {
   if (fxHidden === !on) return;
   fxHidden = !on;
@@ -5613,7 +5614,7 @@ function drawNametags(dt) {
     if (sy - 28 < dby0) dby0 = sy - 28; if (sy + 16 > dby1) dby1 = sy + 16;
   }
   fxc.globalAlpha = 1;
-  tagDirty = dbx0 < dbx1 ? { x0: Math.floor(dbx0), y0: Math.floor(dby0), x1: Math.ceil(dbx1), y1: Math.ceil(dby1) } : null;
+  if (dbx0 < dbx1) { _tagDirty.x0 = Math.floor(dbx0); _tagDirty.y0 = Math.floor(dby0); _tagDirty.x1 = Math.ceil(dbx1); _tagDirty.y1 = Math.ceil(dby1); tagDirty = _tagDirty; } else tagDirty = null;
 }
 
 // ---------- algemene update ----------
