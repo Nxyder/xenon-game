@@ -1244,6 +1244,11 @@ button{background:none;border:0;cursor:pointer}
           <input type="checkbox" id="sPerf">
         </div>
 
+        <div class="row two">
+          <label for="sVolSmoke">Volumetric smoke (not clipped by walls)</label>
+          <input type="checkbox" id="sVolSmoke">
+        </div>
+
         <h3>Audio</h3>
 
         <div class="row">
@@ -1503,12 +1508,14 @@ const settings = Object.assign({
   dynamicRes: false,
   showFps: true,
   invertY: false,
+  volumetricSmoke: false,
   targetFps: 60
 }, SAVED_SETTINGS || {});
 // Single resolution scale: no dynamic dropping.
 settings.renderScale = (typeof settings.renderScale === 'number') ? settings.renderScale : 0.75;
 settings.targetFps = 60;
 settings.dynamicRes = false;
+settings.volumetricSmoke = !!settings.volumetricSmoke;
 settings.name = String(settings.name || randomName()).slice(0, 14);
 settings.uid = String(settings.uid || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
 if (settings.uid.length !== 6) settings.uid = genUid();
@@ -5641,6 +5648,7 @@ fxGroup.add(smkPoints);
 const SMOKES = [];
 let smkPtr = 0, smkAny = false, smkDrawn = false;
 smkPoints.visible = false;
+smkMat.depthTest = !settings.volumetricSmoke;
 function spawnSmoke(x, y, z, vx, vy, vz, size, life, alpha, tone, lim) {
   let s;
   if (SMOKES.length < SMK_MAX) { s = {}; SMOKES.push(s); }
@@ -5708,7 +5716,8 @@ function spawnSmokeBurst(x, y, z) {
 }
 function updateSmoke(dt) {
   if (!smkAny) {
-    if (smkDrawn) { smkGeo.setDrawRange(0, 0); smkDrawn = false; smkPoints.visible = false; }
+    if (smkDrawn) { smkGeo.setDrawRange(0, 0); smkDrawn = false; smkPoints.visible = false;
+smkMat.depthTest = !settings.volumetricSmoke; }
     return;
   }
   let n = 0; smkAny = false;
@@ -5791,8 +5800,10 @@ function updateSmoke(dt) {
   smkGeo.attributes.aCeil.needsUpdate = true;
   smkDrawn = true;
   if (!n) smkPoints.visible = false;
+smkMat.depthTest = !settings.volumetricSmoke;
 }
-function clearSmoke() { for (const s of SMOKES) s.active = false; smkGeo.setDrawRange(0, 0); smkAny = false; smkDrawn = false; smkPoints.visible = false; }
+function clearSmoke() { for (const s of SMOKES) s.active = false; smkGeo.setDrawRange(0, 0); smkAny = false; smkDrawn = false; smkPoints.visible = false;
+smkMat.depthTest = !settings.volumetricSmoke; }
 
 // ---------- inslagmarkeringen ----------
 const MARK_MAX = 48;
@@ -9078,6 +9089,7 @@ function buildSettingsUi() {
   bindTog('sDyn', 'dynamicRes', () => { if (!settings.dynamicRes) resetDynRes(); });
   bindTog('sPerf', 'showFps', () => { if (typeof updateFpsHud === 'function') updateFpsHud(); });
   bindTog('sInv', 'invertY');
+  bindTog('sVolSmoke', 'volumetricSmoke', (v) => { if (smkMat) smkMat.depthTest = !v; });
   const reset = $id('bindsReset');
   if (reset) reset.addEventListener('click', () => {
     settings.binds = Object.assign({}, DEFAULT_BINDS); saveSettings(); rebuildBindMap(); renderBinds(); sfx('ui', 0.5);
@@ -9123,7 +9135,7 @@ function syncSettingsUi() {
   const qSeg = $id('qSeg'); if (qSeg) qSeg.querySelectorAll('button').forEach(b => b.classList.toggle('on', (+b.dataset.q) === (+settings.renderScale)));
   const fpsSeg = $id('fpsSeg'); if (fpsSeg) fpsSeg.querySelectorAll('button').forEach(b => b.classList.toggle('on', (+b.dataset.f) === (+settings.targetFps)));
   const chk = (id, v) => { const n = $id(id); if (n) n.checked = !!v; };
-  chk('sDyn', settings.dynamicRes); chk('sPerf', settings.showFps); chk('sInv', settings.invertY);
+  chk('sDyn', settings.dynamicRes); chk('sPerf', settings.showFps); chk('sInv', settings.invertY); chk('sVolSmoke', settings.volumetricSmoke);
 }
 
 // ============================================================
