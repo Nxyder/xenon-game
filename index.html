@@ -5540,29 +5540,39 @@ function clearSparks() { for (const s of SPARKS) s.active = false; spkPos.fill(0
 // ---------- rook (zachte grijze billboards voor explosies) ----------
 const SMK_MAX = 300;
 const smkGeo = new THREE.BufferGeometry();
-const smkPos = new Float32Array(SMK_MAX * 3), smkCol = new Float32Array(SMK_MAX * 3), smkSize = new Float32Array(SMK_MAX), smkAlpha = new Float32Array(SMK_MAX);
+const smkPos = new Float32Array(SMK_MAX * 3), smkCol = new Float32Array(SMK_MAX * 3), smkSize = new Float32Array(SMK_MAX), smkAlpha = new Float32Array(SMK_MAX), smkCeil = new Float32Array(SMK_MAX);
 smkGeo.setAttribute('position', new THREE.BufferAttribute(smkPos, 3).setUsage(THREE.DynamicDrawUsage));
 smkGeo.setAttribute('aColor', new THREE.BufferAttribute(smkCol, 3).setUsage(THREE.DynamicDrawUsage));
 smkGeo.setAttribute('aSize', new THREE.BufferAttribute(smkSize, 1).setUsage(THREE.DynamicDrawUsage));
 smkGeo.setAttribute('aAlpha', new THREE.BufferAttribute(smkAlpha, 1).setUsage(THREE.DynamicDrawUsage));
+smkGeo.setAttribute('aCeil', new THREE.BufferAttribute(smkCeil, 1).setUsage(THREE.DynamicDrawUsage));
 const smkMat = new THREE.ShaderMaterial({
   transparent: true, depthWrite: false, blending: THREE.NormalBlending,
+  uniforms: { uFocal: { value: 1.0 }, uRightY: { value: 0.0 }, uUpY: { value: 1.0 } },
   vertexShader: `
-attribute vec3 aColor; attribute float aSize; attribute float aAlpha;
-varying vec3 vC; varying float vA;
+attribute vec3 aColor; attribute float aSize; attribute float aAlpha; attribute float aCeil;
+varying vec3 vC; varying float vA; varying float vWorldY; varying float vDepth; varying float vPx; varying float vCeil;
 void main(){
   vec4 mv = viewMatrix * vec4(position, 1.0);
   gl_Position = projectionMatrix * mv;
   gl_PointSize = clamp(aSize * (420.0 / max(-mv.z, 0.3)), 2.0, 300.0);
-  vC = aColor; vA = aAlpha;
+  vC = aColor; vA = aAlpha; vWorldY = position.y; vDepth = max(-mv.z, 0.3); vPx = gl_PointSize; vCeil = aCeil;
 }`,
   fragmentShader: `
 precision mediump float;
-varying vec3 vC; varying float vA;
+varying vec3 vC; varying float vA; varying float vWorldY; varying float vDepth; varying float vPx; varying float vCeil;
+uniform float uFocal; uniform float uRightY; uniform float uUpY;
 void main(){
   float d = length(gl_PointCoord - vec2(0.5)) * 2.0;
   float a = smoothstep(1.0, 0.15, d);
   if (a * vA <= 0.004) discard;
+  if (vCeil < 1e8) {
+    float px = (gl_PointCoord.x - 0.5) * vPx;
+    float py = (gl_PointCoord.y - 0.5) * vPx;
+    float w = vDepth / max(uFocal, 1.0);
+    float fragY = vWorldY + (px * w * uRightY) + (py * w * uUpY);
+    if (fragY > vCeil) discard;
+  }
   gl_FragColor = vec4(vC, a * vA);
 }`
 });
@@ -5577,7 +5587,7 @@ function spawnSmoke(x, y, z, vx, vy, vz, size, life, alpha, tone, lim) {
   if (SMOKES.length < SMK_MAX) { s = {}; SMOKES.push(s); }
   else { smkPtr = (smkPtr + 1) % SMK_MAX; s = SMOKES[smkPtr]; }
   s.x = x; s.y = y; s.z = z; s.vx = vx; s.vy = vy; s.vz = vz;
-  s.s0 = size; s.life = life; s.t = 0; s.a = alpha; s.tone = tone; s.active = true; s.lim = lim || null;
+  s.s0 = size; s.life = life; s.t = 0; s.a = alpha; s.tone = tone; s.active = true; s.lim = lim || null; s.ceil = (lim && lim.ceil) ? lim.ceil : 1e9;
   smkAny = true; smkPoints.visible = true;
 }
 function spawnSmokeBurst(x, y, z) {
@@ -5661,7 +5671,7 @@ function updateSmoke(dt) {
       const _ddx = s.x - _c.x, _ddz = s.z - _c.z;
       const _lx = _c.cos * _ddx - _c.sin * _ddz, _lz = _c.sin * _ddx + _c.cos * _ddz;
       if (Math.abs(_lx) >= _c.hx || Math.abs(_lz) >= _c.hz) continue;
-      if (s.y < _c.y0 || s.y > _c.y1) continue;
+      if (s.y < _c.y0 - 0.05 || s.y > _c.y1 + 0.05) continue;
       const _px = _c.hx - Math.abs(_lx), _pz = _c.hz - Math.abs(_lz);
       const _pyUp = _c.y1 - s.y, _pyDown = s.y - _c.y0;
       const _py = Math.min(_pyUp, _pyDown);
@@ -5689,16 +5699,7 @@ function updateSmoke(dt) {
     if (_sup > s.y) { s.y = _sup + 0.02; if (s.vy < 0) s.vy = 0; }
     const lm = s.lim;
     if (lm) {
-      // plafond: houd de hele sprite (inclusief zijn straal) onder het plafond,
-      // zodat rook niet 'er boven uit' steekt. Geen verkleining, wel afsnijden.
-      const _sizeNow = s.s0 * (1.0 + 3.1 * k);
-      const _depth = Math.max(0.3, Math.hypot(s.x - camera.position.x, s.y - camera.position.y, s.z - camera.position.z));
-      const _pxSize = Math.min(300, _sizeNow * 420 / _depth);
-      const _focal = (VH / 2) / Math.tan((camera.fov * Math.PI) / 360);
-      const _worldR = (_pxSize * _depth / Math.max(1, _focal)) / 2;
-      const _upY = camera.matrixWorld.elements[5];
-      const _maxY = lm.ceil - _worldR * Math.max(0.25, Math.abs(_upY));
-      if (s.y > _maxY) { s.y = Math.max(0.15, _maxY); if (s.vy > 0) s.vy = 0; }
+      if (s.y > lm.ceil - 0.5) { s.y = lm.ceil - 0.5; if (s.vy > 0) s.vy = 0; }
       if (lm.dirs) {
         const dx = s.x - lm.ox, dz = s.z - lm.oz;
         const di = Math.round(((Math.atan2(dz, dx) + TAU) % TAU) / TAU * 24) % 24;
@@ -5714,13 +5715,21 @@ function updateSmoke(dt) {
     smkCol[o] = c; smkCol[o + 1] = c * 0.98; smkCol[o + 2] = c * 0.95;
     smkSize[n] = s.s0 * (1.0 + 3.1 * k);
     smkAlpha[n] = s.a * Math.min(1, s.t / 0.12) * (1 - k) * (1 - k * 0.25);
+    smkCeil[n] = s.ceil;
     n++; smkAny = true;
   }
+  camera.updateMatrixWorld();
+  const _focalPx = (VH / 2) / Math.tan((camera.fov * Math.PI) / 360);
+  smkMat.uniforms.uFocal.value = Math.max(1, _focalPx);
+  const _cm = camera.matrixWorld.elements;
+  smkMat.uniforms.uRightY.value = _cm[1];
+  smkMat.uniforms.uUpY.value = _cm[5];
   smkGeo.setDrawRange(0, n);
   smkGeo.attributes.position.needsUpdate = true;
   smkGeo.attributes.aColor.needsUpdate = true;
   smkGeo.attributes.aSize.needsUpdate = true;
   smkGeo.attributes.aAlpha.needsUpdate = true;
+  smkGeo.attributes.aCeil.needsUpdate = true;
   smkDrawn = true;
   if (!n) smkPoints.visible = false;
 }
@@ -6505,7 +6514,7 @@ function updateGrenades(dt) {
     const len = Math.hypot(dx, dy, dz);
     if (len > 1e-7) {
       // in kleine stapjes bewegen, zodat dunne oppervlakken niet doorgelaten worden
-      const maxStep = 0.12;
+      const maxStep = 0.05;
       const steps = Math.max(1, Math.ceil(len / maxStep));
       const sdx = dx / steps, sdy = dy / steps, sdz = dz / steps;
       let bounced = false;
