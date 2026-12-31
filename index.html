@@ -4969,27 +4969,31 @@ function actorOnFire(ent) {
 
 // ---------- dichtstbijzijnde lichten voor acteurs ----------
 const _lightOut = [{ x: 0, y: 0, z: 0, r: 0, g: 0, b: 0, intensity: 1, range: 1 }, { x: 0, y: 0, z: 0, r: 0, g: 0, b: 0, intensity: 1, range: 1 }];
+const _lightRes = [];
 function nearestLights(x, y, z, count = 2) {
-  const res = [];
+  // Zelfde uitkomst als sorteren, maar zonder tussentijdse objecten of arrays: houd de beste 2 bij.
+  let s0 = 0, s1 = 0, L0 = null, L1 = null;
   for (let i = 0; i < LIGHTS.length; i++) {
     const L = LIGHTS[i];
     const dx = L.x - x, dy = L.y - y, dz = L.z - z;
     const d2 = dx * dx + dy * dy + dz * dz;
     if (d2 > L.range * L.range) continue;
     const score = (L.intensity * (L.range * 0.25)) / (1 + d2);
-    res.push({ L, score, d2 });
-    if (res.length > 8) {
-      res.sort((p, q) => q.score - p.score);
-      res.length = Math.min(res.length, count + 2);
-    }
+    if (score > s0) { s1 = s0; L1 = L0; s0 = score; L0 = L; }
+    else if (score > s1) { s1 = score; L1 = L; }
   }
-  res.sort((p, q) => q.score - p.score);
-  const out = [];
-  for (let i = 0; i < Math.min(count, res.length); i++) {
-    const L = res[i].L;
-    out.push({ x: L.x, y: L.y, z: L.z, r: L.cr, g: L.cg, b: L.cb, intensity: 1, range: L.range });
+  _lightRes.length = 0;
+  if (L0) {
+    const o = _lightOut[0];
+    o.x = L0.x; o.y = L0.y; o.z = L0.z; o.r = L0.cr; o.g = L0.cg; o.b = L0.cb; o.intensity = 1; o.range = L0.range;
+    _lightRes.push(o);
   }
-  return out;
+  if (count > 1 && L1) {
+    const o = _lightOut[1];
+    o.x = L1.x; o.y = L1.y; o.z = L1.z; o.r = L1.cr; o.g = L1.cg; o.b = L1.cb; o.intensity = 1; o.range = L1.range;
+    _lightRes.push(o);
+  }
+  return _lightRes;
 }
 
 // ---------- first-person viewmodel ----------
