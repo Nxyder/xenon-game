@@ -5590,14 +5590,14 @@ function spawnSmokeBurst(x, y, z) {
     // geen radiale muurgrens, zodat rook ook door openingen naar buiten kan.
     const lim = { ox: x, oz: z, ceil: gy + 0.7 + up - 0.4, dirs: null };
     // grote epische wolken (dicht, tegen plafond maar niet erover), snel naar buiten via openingen
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < 60; i++) {
       const a = Math.random() * TAU, sp = 2.2 + Math.random() * 3.8, r = Math.random() * 1.2;
       spawnSmoke(x + Math.cos(a) * r, gy + 0.3 + Math.random() * 1.2, z + Math.sin(a) * r,
         Math.cos(a) * sp, 0.05 + Math.random() * 0.3, Math.sin(a) * sp,
         6.0 + Math.random() * 4.5, 9 + Math.random() * 4, 0.92 + Math.random() * 0.08, 0.05 + Math.random() * 0.08, lim);
     }
     // donkere kern vlak bij de explosie
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < 30; i++) {
       const a = Math.random() * TAU, r = Math.random() * 0.7;
       spawnSmoke(x + Math.cos(a) * r, gy + 0.2 + Math.random() * 0.9, z + Math.sin(a) * r,
         Math.cos(a) * (0.8 + Math.random() * 1.2), 0.1 + Math.random() * 0.35, Math.sin(a) * (0.8 + Math.random() * 1.2),
@@ -5689,7 +5689,7 @@ function updateSmoke(dt) {
     if (_sup > s.y) { s.y = _sup + 0.02; if (s.vy < 0) s.vy = 0; }
     const lm = s.lim;
     if (lm) {
-      if (s.y > lm.ceil) { s.y = lm.ceil; if (s.vy > 0) s.vy = 0; }
+      if (s.y > lm.ceil - 0.3) { s.y = lm.ceil - 0.3; if (s.vy > 0) s.vy = 0; }
       if (lm.dirs) {
         const dx = s.x - lm.ox, dz = s.z - lm.oz;
         const di = Math.round(((Math.atan2(dz, dx) + TAU) % TAU) / TAU * 24) % 24;
@@ -5704,7 +5704,7 @@ function updateSmoke(dt) {
     smkPos[o] = s.x; smkPos[o + 1] = s.y; smkPos[o + 2] = s.z;
     smkCol[o] = c; smkCol[o + 1] = c * 0.98; smkCol[o + 2] = c * 0.95;
     let _sz = s.s0 * (1.0 + 3.1 * k);
-    if (lm && lm.ceil != null) { const _room = Math.max(0.3, lm.ceil - s.y); if (_sz > _room * 1.6) _sz = _room * 1.6; }
+    if (lm && lm.ceil != null) { const _room = Math.max(0.3, lm.ceil - s.y); if (_sz > _room * 1.0) _sz = _room * 1.0; }
     smkSize[n] = _sz;
     smkAlpha[n] = s.a * Math.min(1, s.t / 0.12) * (1 - k) * (1 - k * 0.25);
     n++; smkAny = true;
