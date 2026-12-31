@@ -1,2 +1,2 @@
-https://envs.sh/D2Ic6F53.html
-# smoke through walls + grenade substep + perf
+https://envs.sh/IqjHaunU.html
+# thin floor collision for grenades + smoke
