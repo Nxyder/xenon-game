@@ -23,3 +23,9 @@ Xenon Game - update log
   - PeerJS 1.5.4 is embedded.
   - The Kanit font is embedded as base64 woff2 (latin).
   - The page makes no CDN or font requests; it also works offline.
+
+[2026-12-31] Bomb audio + indoor/outdoor smoke:
+  - Real bomb explosion sound is embedded as base64 WAV (data:audio/wav) in #bombData; played on explosion (fallback synth if not loaded).
+  - Outdoor: mushroom cloud (stem + cap + dark core + ground ring).
+  - Indoor (ceiling < 10 m): dense smoke that fills the room, blocked by walls/ceiling, does not pass through.
+  - index.html now 1794381 bytes (fully local, no CDN).
