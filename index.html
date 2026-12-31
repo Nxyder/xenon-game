@@ -9248,7 +9248,8 @@ function renderFrame(dt) {
     renderer.setScissorTest(false);
     // eerst in de FXAA-buffer, dan met één goedkope pass naar het scherm
     renderer.setRenderTarget(fxRT);
-    renderer.clear(true, true, false);
+    // Geen kleur-clear: de sky-quad vult elke pixel die de wereld openlaat. Alleen diepte wissen.
+    renderer.clear(false, true, false);
     renderer.render(scene, camera);
     renderer.clearDepth();
     renderer.render(vmScene, camera);
