@@ -1508,12 +1508,16 @@ const settings = Object.assign({
   sensitivity: 1.0,
   fov: 88,
   volume: 65,
-  quality: WEAK_GPU ? 'performance' : 'balanced',
+  quality: 'performance',
   dynamicRes: true,
   showFps: true,
   invertY: false,
-  targetFps: 120
+  targetFps: 60
 }, SAVED_SETTINGS || {});
+// Force performance profile for stable FPS on weak hardware.
+settings.quality = 'performance';
+settings.targetFps = 60;
+settings.dynamicRes = true;
 settings.name = String(settings.name || randomName()).slice(0, 14);
 settings.uid = String(settings.uid || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
 if (settings.uid.length !== 6) settings.uid = genUid();
@@ -1614,7 +1618,7 @@ function setLoading(text, frac) {
 //  RENDERER, SCENE, SHADERS
 // ============================================================
 const QUALITY_PRESETS = {
-  performance: { dprCap: 0.9, maxPx: 620000, minScale: 0.4, bakeMul: 0.8, aniso: 1, maxLightsActor: 2, fxCap: 1 },
+  performance: { dprCap: 0.7, maxPx: 400000, minScale: 0.35, bakeMul: 0.7, aniso: 1, maxLightsActor: 1, fxCap: 0.5 },
   balanced: { dprCap: 1.35, maxPx: 1500000, minScale: 0.6, bakeMul: 1.0, aniso: 2, maxLightsActor: 2, fxCap: 1.5 },
   high: { dprCap: 1.25, maxPx: 1800000, minScale: 0.55, bakeMul: 1.0, aniso: 2, maxLightsActor: 2, fxCap: 1.2 }
 };
