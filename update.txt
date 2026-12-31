@@ -7,3 +7,7 @@ Xenon Game - update log
   2. Sky: cache tan(fov/2) instead of recomputing every frame.
   3. Nametags: friendly-check closure hoisted out of the per-frame update.
   4. Bugfix: LOD dt no longer overwrites dt for the next actors (nearby actors animate smoothly again).
+  5. HUD class cache: no string key allocation per call.
+  6. Nametags: dirty-rect object is reused instead of allocated every frame.
+  7. Viewmodel check: compare fields instead of building a key string every frame.
+  8. Render: no colour clear in matches, because the sky fills every open pixel.
