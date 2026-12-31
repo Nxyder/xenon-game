@@ -7462,6 +7462,7 @@ let netSnapT = 0, netStateT = 0, netHostPingT = 0;
 let netSnapBusy = false, netSnapId = 0, netSnapConns = null, netSnapDeadline = 0;
 let netPendingMap = '';
 let netStarting = false;
+let netLastHostSeen = 0;
 
 function netGenCode() {
   let s = '';
@@ -7538,8 +7539,12 @@ function netOnHostConn(conn) {
   if (net.conns.length >= NET_MAX_CONNS) { try { conn.close(); } catch (e) { } return; }
   net.conns.push(conn);
   let greeted = false;
+  conn.lastSeen = performance.now();
+  conn._dropped = false;
   conn.on('data', d => netHostData(conn, d));
   const drop = () => {
+    if (conn._dropped) return;
+    conn._dropped = true;
     const i = net.conns.indexOf(conn);
     if (i >= 0) net.conns.splice(i, 1);
     if (!greeted) return;
@@ -7555,6 +7560,7 @@ function netOnHostConn(conn) {
     netBroadcastLobby();
     partyUiSync();
   };
+  conn._drop = drop;
   conn.on('close', drop);
   conn.on('error', drop);
   conn.greeted = () => { greeted = true; };
@@ -7592,6 +7598,7 @@ function netHostPickTeam(pref) {
 
 // ---------- host: incoming ----------
 function netHostData(conn, d) {
+  if (conn) conn.lastSeen = performance.now();
   if (d instanceof Blob) { d.arrayBuffer().then(b => netHostMsg(conn, b)).catch(() => { }); return; }
   const b = netBuf(d);
   if (b) netHostMsg(conn, b);
@@ -7842,6 +7849,7 @@ function netJoinRoom(codeIn) {
       w.u32(rgbOf(selected.accent)); w.u8(0); w.u8(netTeamCode(selected.teamPref));
       try { conn.send(w.done()); } catch (e) { }
       if (!settled) { settled = true; net.connecting = false; partyUiSync('Connected — waiting for the room list.'); }
+      netLastHostSeen = performance.now();
     });
     conn.on('data', d => netClientData(d));
     conn.on('close', () => {
@@ -7874,6 +7882,7 @@ function netClientLost(reason) {
   else { toast(reason, true); partyUiSync(reason, true); }
 }
 function netClientData(d) {
+  netLastHostSeen = performance.now();
   if (d instanceof Blob) { d.arrayBuffer().then(b => netClientMsg(b)).catch(() => { }); return; }
   const b = netBuf(d);
   if (b) netClientMsg(b);
@@ -8395,6 +8404,46 @@ function netTick(dt) {
       w.u8(OP.PING); w.f64(performance.now());
       try { net.hostConn.send(w.done()); } catch (err) { }
     }
+  }
+}
+let netHostLobbyPingT = 2, netClientLobbyPingT = 2;
+function netHostCheckInactive(dt) {
+  if (net.role !== 'host') return;
+  if (!match) {
+    netHostLobbyPingT -= (dt || 0);
+    if (netHostLobbyPingT <= 0) {
+      netHostLobbyPingT = 2;
+      const w = new NetW(9); w.u8(OP.PING); w.f64(performance.now());
+      const b = w.done();
+      for (const c of net.conns) { if (c && c.open) { try { c.send(b); } catch (e) { } } }
+    }
+  }
+  const now = performance.now();
+  for (const c of [...net.conns]) {
+    if (!c || c._dropped) continue;
+    if (now - (c.lastSeen || 0) > 10000) {
+      try { if (typeof c._drop === 'function') c._drop(); else c.close(); } catch (e) { }
+    }
+  }
+}
+function netClientCheckInactive(dt) {
+  if (net.role !== 'client') return;
+  if (!net.hostConn) return;
+  if (net.connecting) return;
+  if (!match) {
+    netClientLobbyPingT -= (dt || 0);
+    if (netClientLobbyPingT <= 0) {
+      netClientLobbyPingT = 2;
+      if (net.hostConn && net.hostConn.open) {
+        const w = new NetW(9); w.u8(OP.PING); w.f64(performance.now());
+        try { net.hostConn.send(w.done()); } catch (e) { }
+      }
+    }
+  }
+  if (netLastHostSeen <= 0) { netLastHostSeen = performance.now(); return; }
+  if (performance.now() - netLastHostSeen > 10000) {
+    netLastHostSeen = 0;
+    netClientLost('Connection to the host was lost.');
   }
 }
 // ---- 10_ui.js ----
@@ -9987,6 +10036,8 @@ function frame(now) {
     simAcc = 0;
     if (match && !match.over && match.started) netTick(rawDt);
   }
+  if (net.role === 'host') netHostCheckInactive(rawDt);
+  if (net.role === 'client') netClientCheckInactive(rawDt);
 
   if (match && !paused) updateCameraFromLocal(simDt);
 
