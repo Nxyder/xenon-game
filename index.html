@@ -1517,7 +1517,7 @@ const settings = Object.assign({
 // Force performance profile for stable FPS on weak hardware.
 settings.quality = 'performance';
 settings.targetFps = 60;
-settings.dynamicRes = true;
+settings.  dynamicRes = false;
 settings.name = String(settings.name || randomName()).slice(0, 14);
 settings.uid = String(settings.uid || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
 if (settings.uid.length !== 6) settings.uid = genUid();
@@ -1653,7 +1653,7 @@ let fxDpr = 1;
 let stageActorList = () => [];
 
 function applyQuality(resetScale = true) {
-  if (resetScale) resScale = 1;
+  if (resetScale) resScale = (settings.quality === 'performance') ? 0.7 : 1;
   setShaderQuality();
   resizeRenderer();
 }
@@ -2117,8 +2117,8 @@ applyEnvironment({});
 const dyn = { hist: new Float64Array(24), winT: 0, winN: 0, winSum: 0, winSlow: 0, bad: 0, refresh: 1 / 60, fast: 0, cool: 0 };
 dyn.hist[12] = 12;
 function resetDynRes() {
-  resScale = 1; dyn.hist.fill(0); dyn.hist[12] = 12; dyn.winT = 0; dyn.winN = 0; dyn.winSum = 0; dyn.winSlow = 0; dyn.bad = 0; dyn.refresh = 1 / 60; dyn.cool = 0;
-  applyQuality(true);
+  resScale = (settings.quality === 'performance') ? 0.7 : 1; dyn.hist.fill(0); dyn.hist[12] = 12; dyn.winT = 0; dyn.winN = 0; dyn.winSum = 0; dyn.winSlow = 0; dyn.bad = 0; dyn.refresh = 1 / 60; dyn.cool = 0;
+  applyQuality(false);
 }
 function updateDynRes(dt, active) {
   if (!active) { dyn.winT = 0; dyn.winN = 0; dyn.winSum = 0; dyn.winSlow = 0; return; }
