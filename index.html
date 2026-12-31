@@ -5589,19 +5589,19 @@ function spawnSmokeBurst(x, y, z) {
     // kamer/grot: grote wolken die de ruimte vullen, botsen tegen muren en vervormen;
     // geen radiale muurgrens, zodat rook ook door openingen naar buiten kan.
     const lim = { ox: x, oz: z, ceil: gy + 0.7 + up - 0.4, dirs: null };
-    // grote wolken, weinig stuks (minder lag), maar heel groot en dik
-    for (let i = 0; i < 14; i++) {
-      const a = Math.random() * TAU, sp = 0.6 + Math.random() * 1.8, r = Math.random() * 0.8;
+    // veel middelgrote wolken (dicht, maar niet over het plafond), snel naar buiten via openingen
+    for (let i = 0; i < 40; i++) {
+      const a = Math.random() * TAU, sp = 2.0 + Math.random() * 3.5, r = Math.random() * 1.0;
       spawnSmoke(x + Math.cos(a) * r, gy + 0.3 + Math.random() * 1.2, z + Math.sin(a) * r,
-        Math.cos(a) * sp, 0.1 + Math.random() * 0.5, Math.sin(a) * sp,
-        5.5 + Math.random() * 4.0, 8 + Math.random() * 4, 0.85 + Math.random() * 0.15, 0.05 + Math.random() * 0.12, lim);
+        Math.cos(a) * sp, 0.05 + Math.random() * 0.35, Math.sin(a) * sp,
+        3.2 + Math.random() * 2.3, 7 + Math.random() * 3, 0.9 + Math.random() * 0.1, 0.06 + Math.random() * 0.1, lim);
     }
     // donkere kern vlak bij de explosie
-    for (let i = 0; i < 6; i++) {
-      const a = Math.random() * TAU, r = Math.random() * 0.5;
+    for (let i = 0; i < 15; i++) {
+      const a = Math.random() * TAU, r = Math.random() * 0.6;
       spawnSmoke(x + Math.cos(a) * r, gy + 0.2 + Math.random() * 0.8, z + Math.sin(a) * r,
-        Math.cos(a) * (0.3 + Math.random() * 0.6), 0.2 + Math.random() * 0.5, Math.sin(a) * (0.3 + Math.random() * 0.6),
-        7 + Math.random() * 3, 9 + Math.random() * 3, 0.9 + Math.random() * 0.1, 0.03 + Math.random() * 0.06, lim);
+        Math.cos(a) * (0.6 + Math.random() * 1.0), 0.1 + Math.random() * 0.4, Math.sin(a) * (0.6 + Math.random() * 1.0),
+        4.0 + Math.random() * 2.0, 8 + Math.random() * 3, 0.95 + Math.random() * 0.05, 0.04 + Math.random() * 0.06, lim);
     }
     return;
   }
@@ -5649,7 +5649,7 @@ function updateSmoke(dt) {
     s.t += dt;
     if (s.t >= s.life) { s.active = false; continue; }
     const k = s.t / s.life;
-    const drag = Math.exp(-1.1 * dt);
+    const drag = Math.exp(-(s.lim ? 0.55 : 1.1) * dt);
     s.vx *= drag; s.vz *= drag; s.vy = s.vy * drag + (s.lim ? 0.12 : 0.55) * dt;
     s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt;
     if (s.y < 0.15) { s.y = 0.15; if (s.vy < 0) s.vy = -s.vy * 0.2; }
@@ -5703,7 +5703,9 @@ function updateSmoke(dt) {
     const o = n * 3, c = s.tone;
     smkPos[o] = s.x; smkPos[o + 1] = s.y; smkPos[o + 2] = s.z;
     smkCol[o] = c; smkCol[o + 1] = c * 0.98; smkCol[o + 2] = c * 0.95;
-    smkSize[n] = s.s0 * (1.0 + 3.1 * k);
+    let _sz = s.s0 * (1.0 + 3.1 * k);
+    if (lm && lm.ceil != null) { const _room = Math.max(0.3, lm.ceil - s.y); if (_sz > _room * 1.6) _sz = _room * 1.6; }
+    smkSize[n] = _sz;
     smkAlpha[n] = s.a * Math.min(1, s.t / 0.12) * (1 - k) * (1 - k * 0.25);
     n++; smkAny = true;
   }
