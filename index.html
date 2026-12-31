@@ -2369,6 +2369,36 @@ function sfx(name, vol = 1, pan = 0) {
       break;
   }
 }
+function sfxStep(vol, mat) {
+  if (!AC || settings.volume <= 0) return;
+  if (AC.state === 'suspended') resumeAudio();
+  const now = performance.now();
+  if (sfxLast.step && now - sfxLast.step < 90) return;
+  sfxLast.step = now;
+  const o = _outNode(0);
+  const v = vol;
+  const r = Math.random();
+  const fam = matFamily(mat);
+  if (fam === 'wood') {
+    _noise(o, 0.05, 0.1 * v, 'bandpass', 280 + r * 140, 170, 1.2);
+    _tone(o, 'sine', 85 + r * 18, 48, 0.06, 0.12 * v);
+  } else if (fam === 'metal') {
+    _noise(o, 0.04, 0.12 * v, 'highpass', 2000 + r * 700, 1700, 0.8);
+    _tone(o, 'triangle', 1100 + r * 250, 650, 0.035, 0.1 * v);
+  } else if (fam === 'soft') {
+    _noise(o, 0.06, 0.09 * v, 'lowpass', 480 + r * 160, 210, 0.7);
+    _tone(o, 'sine', 68 + r * 12, 38, 0.07, 0.08 * v);
+  } else if (fam === 'tile') {
+    _noise(o, 0.04, 0.11 * v, 'bandpass', 1700 + r * 450, 850, 1.0);
+    _tone(o, 'triangle', 1400 + r * 220, 850, 0.03, 0.1 * v);
+  } else if (fam === 'rubber') {
+    _noise(o, 0.05, 0.08 * v, 'lowpass', 300 + r * 110, 170, 0.6);
+    _tone(o, 'sine', 58 + r * 9, 34, 0.08, 0.1 * v);
+  } else {
+    _noise(o, 0.05, 0.12 * v, 'bandpass', 400 + r * 200, 180, 0.9);
+    _tone(o, 'sine', 105 + r * 22, 58, 0.05, 0.12 * v);
+  }
+}
 function sfx3d(name, vol, listener, x, y, z) {
   if (!AC) return;
   const dx = x - listener.x, dz = z - listener.z;
@@ -3273,6 +3303,38 @@ function supportAt(x, z, yMax) {
     if (top <= yMax + 0.001 && top > g) g = top;
   }
   return g;
+}
+function groundMatAt(x, z, yMax) {
+  let g = -1e9; let tag = ''; let mat = null;
+  const list = colCellList(x, z);
+  for (let i = 0; i < list.length; i++) {
+    const c = list[i];
+    if (c.solid === false) continue;
+    const dx = x - c.x, dz = z - c.z;
+    const lx = c.cos * dx - c.sin * dz;
+    if (Math.abs(lx) >= c.hx + P_RADIUS) continue;
+    const lz = c.sin * dx + c.cos * dz;
+    if (Math.abs(lz) >= c.hz + P_RADIUS) continue;
+    const top = c.ramp ? c.y0 + c.rampH * clamp01((lz + c.hz) / (2 * c.hz)) : c.y1;
+    if (top <= yMax + 0.001 && top > g) { g = top; tag = c.tag || ''; mat = c.mat || null; }
+  }
+  if (mat) return mat;
+  if (tag === 'crate') return 'wood';
+  if (tag === 'barrel') return 'metal';
+  if (tag === 'floor') return FLOOR_MAT || 'asphalt';
+  if (tag === 'stair' || tag === 'ramp') return 'concrete_light';
+  if (tag === 'wall' || tag === 'railing') return 'concrete_dark';
+  if (g > -1e8) return 'concrete';
+  return GROUND_MAT || 'sand';
+}
+function matFamily(mat) {
+  const m = String(mat || '').toLowerCase();
+  if (m.includes('wood') || m === 'crate') return 'wood';
+  if (m.includes('metal') || m.includes('steel') || m.includes('corrugated') || m.includes('container')) return 'metal';
+  if (m === 'sand' || m === 'grass' || m.includes('fabric')) return 'soft';
+  if (m === 'tiles') return 'tile';
+  if (m === 'rubber') return 'rubber';
+  return 'hard';
 }
 function canFitAt(x, y, z, h) {
   const list = colCellList(x, z);
@@ -6292,7 +6354,7 @@ function stepPhysics(ent, dt) {
   const spNow = Math.hypot(ent.vel.x, ent.vel.z);
   if (ent.isLocal && ent.grounded && spNow > 2 && !sliding) {
     ent.stepAcc = (ent.stepAcc || 0) + spNow * dt;
-    if (ent.stepAcc > 2.25) { ent.stepAcc = 0; sfx('step', 0.14 + 0.12 * clamp01(spNow / 7.2)); }
+    if (ent.stepAcc > 2.25) { ent.stepAcc = 0; sfxStep(0.14 + 0.12 * clamp01(spNow / 7.2), groundMatAt(ent.x, ent.z, ent.y)); }
   }
 }
 
