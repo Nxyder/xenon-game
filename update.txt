@@ -2,3 +2,8 @@ Xenon Game - update log
 
 [2026-12-31] Repository created. Next: optimize index.html and add it here.
 [2026-12-31] Original game uploaded as index.html (480853 bytes, unmodified).
+[2026-12-31] Optimizations so far (no visual change intended):
+  1. nearestLights: keep the best 2 lights without sorting or temporary objects (less GC).
+  2. Sky: cache tan(fov/2) instead of recomputing every frame.
+  3. Nametags: friendly-check closure hoisted out of the per-frame update.
+  4. Bugfix: LOD dt no longer overwrites dt for the next actors (nearby actors animate smoothly again).
