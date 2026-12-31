@@ -5594,14 +5594,14 @@ function spawnSmokeBurst(x, y, z) {
       const a = Math.random() * TAU, sp = 2.2 + Math.random() * 3.8, r = Math.random() * 1.2;
       spawnSmoke(x + Math.cos(a) * r, gy + 0.15 + Math.random() * 0.45, z + Math.sin(a) * r,
         Math.cos(a) * sp, 0.05 + Math.random() * 0.3, Math.sin(a) * sp,
-        6.0 + Math.random() * 4.5, 9 + Math.random() * 4, 0.92 + Math.random() * 0.08, 0.05 + Math.random() * 0.08, lim);
+        11 + Math.random() * 6, 9 + Math.random() * 4, 0.92 + Math.random() * 0.08, 0.05 + Math.random() * 0.08, lim);
     }
     // donkere kern vlak bij de explosie
     for (let i = 0; i < 30; i++) {
       const a = Math.random() * TAU, r = Math.random() * 0.7;
       spawnSmoke(x + Math.cos(a) * r, gy + 0.1 + Math.random() * 0.3, z + Math.sin(a) * r,
         Math.cos(a) * (0.8 + Math.random() * 1.2), 0.1 + Math.random() * 0.35, Math.sin(a) * (0.8 + Math.random() * 1.2),
-        7.5 + Math.random() * 3.5, 10 + Math.random() * 4, 0.97 + Math.random() * 0.03, 0.03 + Math.random() * 0.05, lim);
+        13 + Math.random() * 5, 10 + Math.random() * 4, 0.97 + Math.random() * 0.03, 0.03 + Math.random() * 0.05, lim);
     }
     return;
   }
@@ -5703,9 +5703,7 @@ function updateSmoke(dt) {
     const o = n * 3, c = s.tone;
     smkPos[o] = s.x; smkPos[o + 1] = s.y; smkPos[o + 2] = s.z;
     smkCol[o] = c; smkCol[o + 1] = c * 0.98; smkCol[o + 2] = c * 0.95;
-    let _sz = s.s0 * (1.0 + 3.1 * k);
-    if (lm && lm.ceil != null) { const _room = Math.max(0.5, lm.ceil - s.y); if (_sz > _room * 1.0) _sz = _room * 1.0; }
-    smkSize[n] = _sz;
+    smkSize[n] = s.s0 * (1.0 + 3.1 * k);
     smkAlpha[n] = s.a * Math.min(1, s.t / 0.12) * (1 - k) * (1 - k * 0.25);
     n++; smkAny = true;
   }
