@@ -5648,7 +5648,7 @@ fxGroup.add(smkPoints);
 const SMOKES = [];
 let smkPtr = 0, smkAny = false, smkDrawn = false;
 smkPoints.visible = false;
-smkMat.depthTest = !settings.volumetricSmoke;
+smkMat.depthTest = !settings.volumetricSmoke; smkMat.needsUpdate = true;
 function spawnSmoke(x, y, z, vx, vy, vz, size, life, alpha, tone, lim) {
   let s;
   if (SMOKES.length < SMK_MAX) { s = {}; SMOKES.push(s); }
@@ -5717,7 +5717,7 @@ function spawnSmokeBurst(x, y, z) {
 function updateSmoke(dt) {
   if (!smkAny) {
     if (smkDrawn) { smkGeo.setDrawRange(0, 0); smkDrawn = false; smkPoints.visible = false;
-smkMat.depthTest = !settings.volumetricSmoke; }
+smkMat.depthTest = !settings.volumetricSmoke; smkMat.needsUpdate = true; }
     return;
   }
   let n = 0; smkAny = false;
@@ -5727,54 +5727,60 @@ smkMat.depthTest = !settings.volumetricSmoke; }
     s.t += dt;
     if (s.t >= s.life) { s.active = false; continue; }
     const k = s.t / s.life;
-    const drag = Math.exp(-(s.lim ? 0.55 : 1.1) * dt);
-    s.vx *= drag; s.vz *= drag; s.vy = s.vy * drag + (s.lim ? 0.12 : 0.55) * dt;
-    s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt;
-    if (s.y < 0.15) { s.y = 0.15; if (s.vy < 0) s.vy = -s.vy * 0.2; }
-    // rook niet door muren/vloeren/obstakels: houd partikels uit colliders (ook dunne vloeren)
-    const _cl = colCellList(s.x, s.z);
-    for (let _ci = 0; _ci < _cl.length; _ci++) {
-      const _c = _cl[_ci];
-      if (!_c || _c.solid === false) continue;
-      const _ddx = s.x - _c.x, _ddz = s.z - _c.z;
-      const _lx = _c.cos * _ddx - _c.sin * _ddz, _lz = _c.sin * _ddx + _c.cos * _ddz;
-      if (Math.abs(_lx) >= _c.hx || Math.abs(_lz) >= _c.hz) continue;
-      if (s.y < _c.y0 - 0.05 || s.y > _c.y1 + 0.05) continue;
-      const _px = _c.hx - Math.abs(_lx), _pz = _c.hz - Math.abs(_lz);
-      const _pyUp = _c.y1 - s.y, _pyDown = s.y - _c.y0;
-      const _py = Math.min(_pyUp, _pyDown);
-      if (_px <= _pz && _px <= _py) {
-        const _sgn = _lx >= 0 ? 1 : -1;
-        s.x += _c.cos * _sgn * (_px + 0.02);
-        s.z += -_c.sin * _sgn * (_px + 0.02);
-        s.vx *= 0.3;
-        s.s0 *= 0.96;
-      } else if (_pz <= _py) {
-        const _sgn = _lz >= 0 ? 1 : -1;
-        s.x += _c.sin * _sgn * (_pz + 0.02);
-        s.z += _c.cos * _sgn * (_pz + 0.02);
-        s.vz *= 0.3;
-        s.s0 *= 0.96;
-      } else {
-        if (_pyUp < _pyDown) { s.y = _c.y1 + 0.02; if (s.vy < 0) s.vy = 0; }
-        else { s.y = _c.y0 - 0.02; if (s.vy > 0) s.vy = 0; }
-        s.vy *= 0.3;
-        s.s0 *= 0.96;
-      }
-    }
-    // vloeren die toch doorgelaten zijn: zet deeltje boven de hoogste vloer onder het deeltje
-    const _sup = supportAt(s.x, s.z, s.y + 1.5);
-    if (_sup > s.y) { s.y = _sup + 0.02; if (s.vy < 0) s.vy = 0; }
     const lm = s.lim;
-    if (lm) {
-      if (s.y > lm.ceil - 0.5) { s.y = lm.ceil - 0.5; if (s.vy > 0) s.vy = 0; }
-      if (lm.dirs) {
-        const dx = s.x - lm.ox, dz = s.z - lm.oz;
-        const di = Math.round(((Math.atan2(dz, dx) + TAU) % TAU) / TAU * 24) % 24;
-        const mr = lm.dirs[di] - 0.35;
-        if (mr > 0.2) {
-          const d = Math.sqrt(dx * dx + dz * dz);
-          if (d > mr) { const kk = mr / d; s.x = lm.ox + dx * kk; s.z = lm.oz + dz * kk; s.vx *= 0.25; s.vz *= 0.25; }
+    // sub-stepping zodat rook niet door dunne muren/vloeren tunnelt
+    const _spd = Math.abs(s.vx) + Math.abs(s.vz) + Math.abs(s.vy) * 0.5;
+    const _nSteps = Math.max(1, Math.min(6, Math.ceil((_spd * dt) / 0.025)));
+    const _h = dt / _nSteps;
+    for (let _st = 0; _st < _nSteps; _st++) {
+      const drag = Math.exp(-(lm ? 0.55 : 1.1) * _h);
+      s.vx *= drag; s.vz *= drag; s.vy = s.vy * drag + (lm ? 0.12 : 0.55) * _h;
+      s.x += s.vx * _h; s.y += s.vy * _h; s.z += s.vz * _h;
+      if (s.y < 0.15) { s.y = 0.15; if (s.vy < 0) s.vy = -s.vy * 0.2; }
+      // rook niet door muren/vloeren/obstakels: houd partikels uit colliders (ook dunne vloeren)
+      const _cl = colCellList(s.x, s.z);
+      for (let _ci = 0; _ci < _cl.length; _ci++) {
+        const _c = _cl[_ci];
+        if (!_c || _c.solid === false) continue;
+        const _ddx = s.x - _c.x, _ddz = s.z - _c.z;
+        const _lx = _c.cos * _ddx - _c.sin * _ddz, _lz = _c.sin * _ddx + _c.cos * _ddz;
+        if (Math.abs(_lx) >= _c.hx || Math.abs(_lz) >= _c.hz) continue;
+        if (s.y < _c.y0 - 0.05 || s.y > _c.y1 + 0.05) continue;
+        const _px = _c.hx - Math.abs(_lx), _pz = _c.hz - Math.abs(_lz);
+        const _pyUp = _c.y1 - s.y, _pyDown = s.y - _c.y0;
+        const _py = Math.min(_pyUp, _pyDown);
+        if (_px <= _pz && _px <= _py) {
+          const _sgn = _lx >= 0 ? 1 : -1;
+          s.x += _c.cos * _sgn * (_px + 0.02);
+          s.z += -_c.sin * _sgn * (_px + 0.02);
+          s.vx *= 0.3;
+          s.s0 *= 0.96;
+        } else if (_pz <= _py) {
+          const _sgn = _lz >= 0 ? 1 : -1;
+          s.x += _c.sin * _sgn * (_pz + 0.02);
+          s.z += _c.cos * _sgn * (_pz + 0.02);
+          s.vz *= 0.3;
+          s.s0 *= 0.96;
+        } else {
+          if (_pyUp < _pyDown) { s.y = _c.y1 + 0.02; if (s.vy < 0) s.vy = 0; }
+          else { s.y = _c.y0 - 0.02; if (s.vy > 0) s.vy = 0; }
+          s.vy *= 0.3;
+          s.s0 *= 0.96;
+        }
+      }
+      // vloeren die toch doorgelaten zijn: zet deeltje boven de hoogste vloer onder het deeltje
+      const _sup = supportAt(s.x, s.z, s.y + 1.5);
+      if (_sup > s.y) { s.y = _sup + 0.02; if (s.vy < 0) s.vy = 0; }
+      if (lm) {
+        if (s.y > lm.ceil - 0.5) { s.y = lm.ceil - 0.5; if (s.vy > 0) s.vy = 0; }
+        if (lm.dirs) {
+          const dx = s.x - lm.ox, dz = s.z - lm.oz;
+          const di = Math.round(((Math.atan2(dz, dx) + TAU) % TAU) / TAU * 24) % 24;
+          const mr = lm.dirs[di] - 0.35;
+          if (mr > 0.2) {
+            const d = Math.sqrt(dx * dx + dz * dz);
+            if (d > mr) { const kk = mr / d; s.x = lm.ox + dx * kk; s.z = lm.oz + dz * kk; s.vx *= 0.25; s.vz *= 0.25; }
+          }
         }
       }
     }
@@ -5800,10 +5806,10 @@ smkMat.depthTest = !settings.volumetricSmoke; }
   smkGeo.attributes.aCeil.needsUpdate = true;
   smkDrawn = true;
   if (!n) smkPoints.visible = false;
-smkMat.depthTest = !settings.volumetricSmoke;
+smkMat.depthTest = !settings.volumetricSmoke; smkMat.needsUpdate = true;
 }
 function clearSmoke() { for (const s of SMOKES) s.active = false; smkGeo.setDrawRange(0, 0); smkAny = false; smkDrawn = false; smkPoints.visible = false;
-smkMat.depthTest = !settings.volumetricSmoke; }
+smkMat.depthTest = !settings.volumetricSmoke; smkMat.needsUpdate = true; }
 
 // ---------- inslagmarkeringen ----------
 const MARK_MAX = 48;
@@ -9089,7 +9095,7 @@ function buildSettingsUi() {
   bindTog('sDyn', 'dynamicRes', () => { if (!settings.dynamicRes) resetDynRes(); });
   bindTog('sPerf', 'showFps', () => { if (typeof updateFpsHud === 'function') updateFpsHud(); });
   bindTog('sInv', 'invertY');
-  bindTog('sVolSmoke', 'volumetricSmoke', (v) => { if (smkMat) smkMat.depthTest = !v; });
+  bindTog('sVolSmoke', 'volumetricSmoke', (v) => { if (smkMat) { smkMat.depthTest = !v; smkMat.needsUpdate = true; } });
   const reset = $id('bindsReset');
   if (reset) reset.addEventListener('click', () => {
     settings.binds = Object.assign({}, DEFAULT_BINDS); saveSettings(); rebuildBindMap(); renderBinds(); sfx('ui', 0.5);
