@@ -1,3 +1,4 @@
 Xenon Game - update log
 
 [2026-12-31] Repository created. Next: optimize index.html and add it here.
+[2026-12-31] Original game uploaded as index.html (480853 bytes, unmodified).
