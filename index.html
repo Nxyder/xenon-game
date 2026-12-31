@@ -1229,11 +1229,11 @@ button{background:none;border:0;cursor:pointer}
       <section>
         <h3>Video</h3>
 
-        <div class="label">Quality</div>
+        <div class="label">Resolution scale</div>
         <div class="seg" id="qSeg" style="margin-top:6px">
-          <button data-q="performance">Performance</button>
-          <button data-q="balanced">Balanced</button>
-          <button data-q="high" class="on">High</button>
+          <button data-q="0.5">50%</button>
+          <button data-q="0.75" class="on">75%</button>
+          <button data-q="1">100%</button>
         </div>
 
         <div class="label" style="margin-top:14px">Frame rate target</div>
@@ -1508,16 +1508,16 @@ const settings = Object.assign({
   sensitivity: 1.0,
   fov: 88,
   volume: 65,
-  quality: 'performance',
-  dynamicRes: true,
+  renderScale: 0.75,
+  dynamicRes: false,
   showFps: true,
   invertY: false,
   targetFps: 60
 }, SAVED_SETTINGS || {});
-// Force performance profile for stable FPS on weak hardware.
-settings.quality = 'performance';
+// Single resolution scale: no dynamic dropping.
+settings.renderScale = (typeof settings.renderScale === 'number') ? settings.renderScale : 0.75;
 settings.targetFps = 60;
-settings.  dynamicRes = false;
+settings.dynamicRes = false;
 settings.name = String(settings.name || randomName()).slice(0, 14);
 settings.uid = String(settings.uid || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
 if (settings.uid.length !== 6) settings.uid = genUid();
@@ -1622,7 +1622,7 @@ const QUALITY_PRESETS = {
   balanced: { dprCap: 1.35, maxPx: 1500000, minScale: 0.6, bakeMul: 1.0, aniso: 2, maxLightsActor: 2, fxCap: 1.5 },
   high: { dprCap: 1.25, maxPx: 1800000, minScale: 0.55, bakeMul: 1.0, aniso: 2, maxLightsActor: 2, fxCap: 1.2 }
 };
-let shaderLow = settings.quality === 'performance' ? 1 : 0;
+let shaderLow = (settings.renderScale || 0.75) < 0.7 ? 1 : 0;
 
 let renderer;
 try {
@@ -1653,12 +1653,12 @@ let fxDpr = 1;
 let stageActorList = () => [];
 
 function applyQuality(resetScale = true) {
-  if (resetScale) resScale = (settings.quality === 'performance') ? 0.7 : 1;
+  if (resetScale) resScale = settings.renderScale || 0.75;
   setShaderQuality();
   resizeRenderer();
 }
 function setShaderQuality() {
-  const low = settings.quality === 'performance' ? 1 : 0;
+  const low = (settings.renderScale || 0.75) < 0.7 ? 1 : 0;
   if (low === shaderLow) return;
   shaderLow = low;
   const upd = m => { if (!m) return; m.defines = Object.assign({}, m.defines, { Q_LOW: low }); m.needsUpdate = true; };
@@ -1705,13 +1705,12 @@ fxScene.add(fxQuad);
 function resizeRenderer() {
   VW = Math.max(320, window.innerWidth);
   VH = Math.max(240, window.innerHeight);
-  const q = QUALITY_PRESETS[settings.quality] || QUALITY_PRESETS.balanced;
   const dpr = window.devicePixelRatio || 1;
-  basePixelRatio = Math.min(dpr, q.dprCap);
-  const maxPx = q.maxPx * (IS_MOBILE ? 0.86 : 1);
+  basePixelRatio = Math.min(dpr, 1.0);
+  const maxPx = 1200000 * (IS_MOBILE ? 0.86 : 1);
   const prBase = Math.min(basePixelRatio, Math.sqrt(maxPx / (VW * VH)));
-  // resScale schaalt bovenop de px-limiet, zodat dynamische resolutie echt omlaag kan
-  const pr = prBase * resScale;
+  // resScale is de enige resolutie-knop
+  const pr = prBase * (resScale || settings.renderScale || 0.75);
   pixelRatioUsed = pr;
   renderer.setPixelRatio(pr);
   renderer.setSize(VW, VH, false);
@@ -1720,7 +1719,7 @@ function resizeRenderer() {
   lobbyCam.aspect = VW / VH;
   lobbyCam.updateProjectionMatrix();
   // 2D overlay canvas
-  fxDpr = Math.min(window.devicePixelRatio || 1, q.fxCap || 2);
+  fxDpr = Math.min(window.devicePixelRatio || 1, 1.0);
   el.fx.width = Math.round(VW * fxDpr);
   el.fx.height = Math.round(VH * fxDpr);
   // FXAA-buffer: even groot als de echte render, dus hij volgt de dynamische resolutie
@@ -2117,7 +2116,7 @@ applyEnvironment({});
 const dyn = { hist: new Float64Array(24), winT: 0, winN: 0, winSum: 0, winSlow: 0, bad: 0, refresh: 1 / 60, fast: 0, cool: 0 };
 dyn.hist[12] = 12;
 function resetDynRes() {
-  resScale = (settings.quality === 'performance') ? 0.7 : 1; dyn.hist.fill(0); dyn.hist[12] = 12; dyn.winT = 0; dyn.winN = 0; dyn.winSum = 0; dyn.winSlow = 0; dyn.bad = 0; dyn.refresh = 1 / 60; dyn.cool = 0;
+  resScale = settings.renderScale || 0.75; dyn.hist.fill(0); dyn.hist[12] = 12; dyn.winT = 0; dyn.winN = 0; dyn.winSum = 0; dyn.winSlow = 0; dyn.bad = 0; dyn.refresh = 1 / 60; dyn.cool = 0;
   applyQuality(false);
 }
 function updateDynRes(dt, active) {
@@ -2125,7 +2124,7 @@ function updateDynRes(dt, active) {
   let b = clamp(Math.round(dt * 1000) - 4, 0, 23);
   dyn.hist[b] += 1;
   dyn.winT += dt; dyn.winN++; dyn.winSum += dt;
-  const q = QUALITY_PRESETS[settings.quality] || QUALITY_PRESETS.balanced;
+  const q = { minScale: 0.35 };
   // refresh schatten uit de snelle frames (onderste kwart van de frametijden).
   // Ondergrens 1/55 s: een scherm van 55 Hz of sneller telt nooit als traag scherm,
   // anders houdt de game bij ~44 fps die frametijd voor de schermverversing en zakt hij niet meer.
@@ -2679,7 +2678,7 @@ async function buildTextureArray(onProgress) {
   tex.magFilter = THREE.LinearFilter;
   tex.minFilter = THREE.LinearMipmapLinearFilter;
   tex.generateMipmaps = true;
-  tex.anisotropy = (QUALITY_PRESETS[settings.quality] || QUALITY_PRESETS.balanced).aniso;
+  tex.anisotropy = 1;
   tex.colorSpace = THREE.NoColorSpace;
   tex.needsUpdate = true;
   texArray = tex;
@@ -3804,7 +3803,7 @@ function makeSignTexture(s) {
   tex.minFilter = THREE.LinearMipmapLinearFilter;
   tex.magFilter = THREE.LinearFilter;
   tex.generateMipmaps = true;
-  tex.anisotropy = (QUALITY_PRESETS[settings.quality] || QUALITY_PRESETS.balanced).aniso;
+  tex.anisotropy = 1;
   tex.needsUpdate = true;
   SIGN_TEXS.push(tex);
   return tex;
@@ -4256,7 +4255,7 @@ async function loadMap(mapObj, opts = {}) {
   const status = opts.status || null;
   const t0 = performance.now();
   const report = (frac, text) => { if (status) status(frac, text); };
-  const q = QUALITY_PRESETS[settings.quality] || QUALITY_PRESETS.balanced;
+  const q = { bakeMul: 0.8 };
   // snapshot oude staat (voor rollback bij fout/abort)
   const snap = { MATS, COLLIDERS, LIGHTS, SPAWNS, ZONES, NAV, BOUNDS, CFG, RULES, FLOOR_MAT, GROUND_MAT, P_RADIUS, MAP_MIN_Y, VOID_DEPTH, MAP, MAP_WARNINGS };
   try {
@@ -9041,9 +9040,9 @@ function buildSettingsUi() {
   bindRange('sVol', 'vVol', 'volume', v => Math.round(v) + '%', v => setAudioVolume(v));
   const qSeg = $id('qSeg');
   if (qSeg) qSeg.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
-    settings.quality = b.dataset.q; saveSettings(); syncSettingsUi(); sfx('ui', 0.5);
+    settings.renderScale = parseFloat(b.dataset.q) || 0.75; saveSettings(); syncSettingsUi(); sfx('ui', 0.5);
     applyQuality(true); resetDynRes();
-    toast('Quality: ' + b.textContent);
+    toast('Resolution: ' + b.textContent);
   }));
   const fpsSeg = $id('fpsSeg');
   if (fpsSeg) fpsSeg.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
@@ -9098,7 +9097,7 @@ function syncSettingsUi() {
   const txt = (id, v) => { const n = $id(id); if (n) n.textContent = v; };
   set('sSens', settings.sensitivity); set('sFov', settings.fov); set('sVol', settings.volume);
   txt('vSens', (+settings.sensitivity).toFixed(2)); txt('vFov', Math.round(settings.fov) + '°'); txt('vVol', Math.round(settings.volume) + '%');
-  const qSeg = $id('qSeg'); if (qSeg) qSeg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.q === settings.quality));
+  const qSeg = $id('qSeg'); if (qSeg) qSeg.querySelectorAll('button').forEach(b => b.classList.toggle('on', (+b.dataset.q) === (+settings.renderScale)));
   const fpsSeg = $id('fpsSeg'); if (fpsSeg) fpsSeg.querySelectorAll('button').forEach(b => b.classList.toggle('on', (+b.dataset.f) === (+settings.targetFps)));
   const chk = (id, v) => { const n = $id(id); if (n) n.checked = !!v; };
   chk('sDyn', settings.dynamicRes); chk('sPerf', settings.showFps); chk('sInv', settings.invertY);
@@ -10005,16 +10004,13 @@ function renderFrame(dt) {
   if (match) {
     updateSkyUniforms(camera);
     renderer.setScissorTest(false);
-    // eerst in de FXAA-buffer, dan met één goedkope pass naar het scherm
-    renderer.setRenderTarget(fxRT);
-    // Geen kleur-clear: de sky-quad vult elke pixel die de wereld openlaat. Alleen diepte wissen.
-    renderer.clear(false, true, false);
+    // direct renderen naar het scherm (geen extra FXAA-pass) voor lagere GPU-belasting
+    renderer.setRenderTarget(null);
+    renderer.setViewport(0, 0, VW, VH);
+    renderer.clear(true, true, false);
     renderer.render(scene, camera);
     renderer.clearDepth();
     renderer.render(vmScene, camera);
-    renderer.setRenderTarget(null);
-    renderer.setViewport(0, 0, VW, VH);
-    renderer.render(fxScene, fxCam);
   } else {
     renderer.setRenderTarget(null);
     updateLobbyCamera(dt);
