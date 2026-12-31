@@ -1,0 +1,3 @@
+Xenon Game - update log
+
+[2026-12-31] Repository created. Next: optimize index.html and add it here.
