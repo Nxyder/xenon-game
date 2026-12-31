@@ -290,7 +290,7 @@ button{background:none;border:0;cursor:pointer}
    IN-GAME HUD
    ============================================================ */
 #hud{position:fixed;inset:0;z-index:10;pointer-events:none}
-#vignette{position:absolute;inset:0;opacity:0;transition:opacity .25s}
+#vignette{position:absolute;inset:0;opacity:1;pointer-events:none;box-shadow:inset 0 0 160px 40px rgba(0,0,0,.45);transition:opacity .25s,box-shadow .25s}
 #vignette.hurt{opacity:1;box-shadow:inset 0 0 180px 40px rgba(255,90,95,.5)}
 #vignette.heal{opacity:1;box-shadow:inset 0 0 180px 40px rgba(62,224,138,.35)}
 
@@ -6639,6 +6639,13 @@ function grenadeExplosionFx(x, y, z, remote) {
       1.0, 0.72, 0.3, 0.9 + Math.random() * 0.9, 0.16 + Math.random() * 0.12, 0);
   }
   spawnSmokeBurst(cx, cy + 0.2, cz);
+  // schokgolf-ring
+  for (let i = 0; i < 48; i++) {
+    const a = (i / 48) * TAU;
+    const sp = 14 + Math.random() * 4;
+    spawnSpark(cx, cy + 0.15, cz, Math.cos(a) * sp, 0.6 + Math.random() * 1.4, Math.sin(a) * sp,
+      1.0, 0.7 + Math.random() * 0.2, 0.35, 0.12 + Math.random() * 0.1, 0.22 + Math.random() * 0.12, 6);
+  }
   // scherm-schok voor de lokale speler (korter bij = harder)
   if (!remote && localEnt && localEnt.alive) {
     const sdx = localEnt.x - x, sdz = localEnt.z - z;
