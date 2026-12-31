@@ -2010,6 +2010,7 @@ skyMesh.renderOrder = 1000;
 scene.add(skyMesh);
 
 const _skyR = new THREE.Vector3(), _skyU = new THREE.Vector3(), _skyF = new THREE.Vector3();
+let _skyTanFov = -1, _skyTanVal = 0, _skyTanCam = null;
 function updateSkyUniforms(cam) {
   _skyR.set(1, 0, 0).applyQuaternion(cam.quaternion);
   _skyU.set(0, 1, 0).applyQuaternion(cam.quaternion);
@@ -2017,7 +2018,9 @@ function updateSkyUniforms(cam) {
   U.uSkyRight.value.copy(_skyR);
   U.uSkyUp.value.copy(_skyU);
   U.uSkyFwd.value.copy(_skyF);
-  U.uSkyTan.value = Math.tan(THREE.MathUtils.degToRad(cam.fov * 0.5));
+  // tan(fov/2) alleen opnieuw uitrekenen als de fov echt verandert (niet elke frame)
+  if (cam.fov !== _skyTanFov || cam !== _skyTanCam) { _skyTanFov = cam.fov; _skyTanCam = cam; _skyTanVal = Math.tan(cam.fov * (PI / 360)); }
+  U.uSkyTan.value = _skyTanVal;
   U.uSkyAspect.value = cam.aspect;
 }
 
