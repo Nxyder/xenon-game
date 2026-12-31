@@ -13,3 +13,13 @@ Xenon Game - update log
   8. Render: no colour clear in matches, because the sky fills every open pixel.
   9. Lobby stage tags: write style only when the position changes.
  10. Nametags: read the name once per tag.
+[2026-12-31] Grenade (key G, rebindable in Settings):
+  - Throws a grenade that flies with gravity and bounces off walls and floor.
+  - Fuse of 2.4 s, then it explodes: fire flash, sparks, a rising smoke cloud (about 2.5 s) and area damage (up to 6.5 m, less damage further away and behind cover).
+  - Throw sound, bounce sound and explosion sound are synthesised in the browser.
+  - Online: a client sends the throw to the host; the host simulates it, applies the damage and sends the explosion back to all clients.
+[2026-12-31] Fully local single file (index.html, 1389859 bytes):
+  - Three.js r160 is embedded (minified module) and loaded from the file itself.
+  - PeerJS 1.5.4 is embedded.
+  - The Kanit font is embedded as base64 woff2 (latin).
+  - The page makes no CDN or font requests; it also works offline.
