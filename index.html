@@ -8126,8 +8126,10 @@ function stageTagsUpdate() {
     if (!tag) continue;
     _stageV.set(sm.ent.x, 1.99, sm.ent.z).project(previewCam);
     const x = (_stageV.x * 0.5 + 0.5) * r.width, y = (-_stageV.y * 0.5 + 0.5) * r.height;
-    tag.style.left = x.toFixed(1) + 'px';
-    tag.style.top = y.toFixed(1) + 'px';
+    // Alleen schrijven als de positie echt verandert: scheelt DOM-werk en herindeling in het menu.
+    const xs = x.toFixed(1) + 'px', ys = y.toFixed(1) + 'px';
+    if (sm._lx !== xs) { sm._lx = xs; tag.style.left = xs; }
+    if (sm._ly !== ys) { sm._ly = ys; tag.style.top = ys; }
   }
 }
 
