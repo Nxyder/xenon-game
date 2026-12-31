@@ -5502,7 +5502,7 @@ function updateSparks(dt) {
 function clearSparks() { for (const s of SPARKS) s.active = false; spkPos.fill(0); spkSize.fill(0); spkAlpha.fill(0); spkGeo.attributes.aSize.needsUpdate = true; spkGeo.attributes.aAlpha.needsUpdate = true; spkAny = false; spkDrawn = false; spkPoints.visible = false; }
 
 // ---------- rook (zachte grijze billboards voor explosies) ----------
-const SMK_MAX = 140;
+const SMK_MAX = 240;
 const smkGeo = new THREE.BufferGeometry();
 const smkPos = new Float32Array(SMK_MAX * 3), smkCol = new Float32Array(SMK_MAX * 3), smkSize = new Float32Array(SMK_MAX), smkAlpha = new Float32Array(SMK_MAX);
 smkGeo.setAttribute('position', new THREE.BufferAttribute(smkPos, 3).setUsage(THREE.DynamicDrawUsage));
@@ -5517,7 +5517,7 @@ varying vec3 vC; varying float vA;
 void main(){
   vec4 mv = viewMatrix * vec4(position, 1.0);
   gl_Position = projectionMatrix * mv;
-  gl_PointSize = clamp(aSize * (420.0 / max(-mv.z, 0.3)), 2.0, 190.0);
+  gl_PointSize = clamp(aSize * (420.0 / max(-mv.z, 0.3)), 2.0, 300.0);
   vC = aColor; vA = aAlpha;
 }`,
   fragmentShader: `
@@ -5545,11 +5545,25 @@ function spawnSmoke(x, y, z, vx, vy, vz, size, life, alpha, tone) {
   smkAny = true; smkPoints.visible = true;
 }
 function spawnSmokeBurst(x, y, z) {
-  for (let i = 0; i < 18; i++) {
-    const a = Math.random() * TAU, r = Math.random() * 1.1;
-    spawnSmoke(x + Math.cos(a) * r, y + 0.1 + Math.random() * 0.5, z + Math.sin(a) * r,
-      Math.cos(a) * (0.9 + Math.random() * 1.6), 0.5 + Math.random() * 1.3, Math.sin(a) * (0.9 + Math.random() * 1.6),
-      0.55 + Math.random() * 0.7, 1.5 + Math.random() * 1.4, 0.5 + Math.random() * 0.25, 0.3 + Math.random() * 0.22);
+  // veel rokend: een dichte donkere kern, een bredere grijze wolk en een lage stofring over de grond
+  for (let i = 0; i < 34; i++) {
+    const a = Math.random() * TAU, r = Math.random() * 1.3;
+    const up = Math.random();
+    spawnSmoke(x + Math.cos(a) * r, y + 0.1 + up * 1.1, z + Math.sin(a) * r,
+      Math.cos(a) * (1.2 + Math.random() * 2.2), 0.7 + Math.random() * 1.7, Math.sin(a) * (1.2 + Math.random() * 2.2),
+      0.85 + Math.random() * 0.95, 2.2 + Math.random() * 2.2, 0.62 + Math.random() * 0.28, 0.32 + Math.random() * 0.26);
+  }
+  for (let i = 0; i < 14; i++) {
+    const a = Math.random() * TAU, r = Math.random() * 0.7;
+    spawnSmoke(x + Math.cos(a) * r, y + 0.15 + Math.random() * 0.5, z + Math.sin(a) * r,
+      Math.cos(a) * (0.5 + Math.random() * 1.0), 0.4 + Math.random() * 0.9, Math.sin(a) * (0.5 + Math.random() * 1.0),
+      1.0 + Math.random() * 0.7, 2.6 + Math.random() * 1.8, 0.7 + Math.random() * 0.25, 0.12 + Math.random() * 0.1);
+  }
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * TAU + Math.random() * 0.4;
+    spawnSmoke(x + Math.cos(a) * 0.4, Math.max(0.2, y - 0.05), z + Math.sin(a) * 0.4,
+      Math.cos(a) * (2.6 + Math.random() * 1.8), 0.12 + Math.random() * 0.25, Math.sin(a) * (2.6 + Math.random() * 1.8),
+      0.7 + Math.random() * 0.5, 1.4 + Math.random() * 1.0, 0.45 + Math.random() * 0.2, 0.42 + Math.random() * 0.2);
   }
 }
 function updateSmoke(dt) {
@@ -5571,8 +5585,8 @@ function updateSmoke(dt) {
     const o = n * 3, c = s.tone;
     smkPos[o] = s.x; smkPos[o + 1] = s.y; smkPos[o + 2] = s.z;
     smkCol[o] = c; smkCol[o + 1] = c * 0.98; smkCol[o + 2] = c * 0.95;
-    smkSize[n] = s.s0 * (1.0 + 2.6 * k);
-    smkAlpha[n] = s.a * Math.min(1, s.t / 0.12) * (1 - k) * (1 - k * 0.35);
+    smkSize[n] = s.s0 * (1.0 + 3.1 * k);
+    smkAlpha[n] = s.a * Math.min(1, s.t / 0.12) * (1 - k) * (1 - k * 0.25);
     n++; smkAny = true;
   }
   smkGeo.setDrawRange(0, n);
@@ -6242,6 +6256,73 @@ function fireWeapon(ent, C) {
 // krijgen de explosie terug als event (EV.GRENX).
 const GRENADES = [];
 const GREN_MAX = 12, GREN_FUSE = 2.4, GREN_R = 6.5, GREN_DMG = 125, GREN_GRAV = 22;
+
+// Gedetailleerd M67-model: ei-vormige romp met 3 fragmentatiegroeven, hals, ontstekerhuis,
+// gekartelde ring, slagpinkop, veiligheidsknop (spoon) met omgebogen tip, veiligheidspen en trekring.
+// Eén gemergede geometrie met vertexkleuren; belichting via de actor-shader (zon + dichtstbijzijnde lampen).
+const GREN_GEO = (() => {
+  const pos = [], nor = [], col = [], glo = [];
+  const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _m = new THREE.Matrix4(), _s = new THREE.Vector3();
+  const add = (geo, hex, gloss, x, y, z, rx, ry, rz, sx, sy, sz) => {
+    const g = geo.index ? geo.toNonIndexed() : geo;
+    _e.set(rx || 0, ry || 0, rz || 0); _q.setFromEuler(_e);
+    _m.compose(_v.set(x || 0, y || 0, z || 0), _q, _s.set(sx || 1, sy || 1, sz || 1));
+    g.applyMatrix4(_m);
+    const p = g.attributes.position.array, n = g.attributes.normal.array, c = hexToRgb(hex);
+    for (let i = 0; i < p.length; i += 3) {
+      pos.push(p[i], p[i + 1], p[i + 2]); nor.push(n[i], n[i + 1], n[i + 2]);
+      col.push(c[0], c[1], c[2]); glo.push(gloss);
+    }
+    g.dispose();
+  };
+  const R = 0.052, SY = 1.14;
+  const bodyR = y => R * Math.sqrt(Math.max(0.04, 1 - (y / (R * SY)) * (y / (R * SY))));
+  // romp
+  add(new THREE.SphereGeometry(R, 22, 16), '#414d2e', 0.22, 0, 0, 0, 0, 0, 0, 1, SY, 1);
+  // fragmentatiegroeven
+  for (const gy of [-0.030, -0.006, 0.019]) {
+    add(new THREE.TorusGeometry(bodyR(gy) + 0.0006, 0.0030, 6, 22), '#2a3320', 0.26, 0, gy, 0, PI / 2, 0, 0);
+  }
+  // gele band (markering)
+  const by = 0.036, br = bodyR(by);
+  add(new THREE.CylinderGeometry(br, br, 0.009, 22, 1, true), '#c9a227', 0.42, 0, by, 0);
+  // hals / kraag
+  add(new THREE.CylinderGeometry(0.0235, 0.027, 0.016, 18), '#2b2f36', 0.62, 0, 0.062, 0);
+  // ontstekerhuis
+  add(new THREE.CylinderGeometry(0.020, 0.021, 0.032, 18), '#40454d', 0.58, 0, 0.085, 0);
+  // gekartelde ring op de ontsteker
+  add(new THREE.CylinderGeometry(0.0225, 0.0225, 0.007, 18), '#23272c', 0.50, 0, 0.097, 0);
+  // slagpin-kop
+  add(new THREE.CylinderGeometry(0.008, 0.010, 0.008, 12), '#565c66', 0.75, 0, 0.104, 0);
+  // veiligheidsknop (spoon): bovenklem, lange arm, omgebogen tip
+  add(new THREE.BoxGeometry(0.024, 0.012, 0.016), '#787e88', 0.85, 0.014, 0.098, 0.002, 0, 0, 0.06);
+  add(new THREE.BoxGeometry(0.013, 0.092, 0.006), '#8a9099', 0.88, 0.0225, 0.048, 0.010, 0, 0, 0.10);
+  add(new THREE.BoxGeometry(0.018, 0.012, 0.009), '#787e88', 0.85, 0.0262, 0.001, 0.012, 0, 0, -0.5);
+  // veiligheidspen (dwars door de ontsteker)
+  add(new THREE.CylinderGeometry(0.0027, 0.0027, 0.066, 8), '#9aa1a9', 0.95, -0.008, 0.090, 0, 0, 0, PI / 2);
+  // trekring
+  add(new THREE.TorusGeometry(0.020, 0.0027, 8, 22), '#b3bac2', 0.95, -0.040, 0.088, 0, 0, PI / 2, 0);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('aGloss', new THREE.Float32BufferAttribute(glo, 1));
+  return g;
+})();
+function makeGrenadeMesh() {
+  const mat = makeActorMaterial(false, { fill: 0.06 });
+  const mesh = new THREE.Mesh(GREN_GEO, mat);
+  mesh.frustumCulled = false;
+  mesh.scale.setScalar(1.15);
+  return { mesh, mat };
+}
+function syncGrenadeVisual(g) {
+  if (!g.mesh) return;
+  g.mesh.position.set(g.x, g.y, g.z);
+  g.mesh.rotation.set(g.rx, g.ry, g.rz);
+  g.lightT = (g.lightT || 0) - 1;
+  if (g.lightT <= 0) { g.lightT = 8; setActorLights(g.mat, nearestLights(g.x, g.y, g.z)); }
+}
 function throwGrenade(ent) {
   const yaw = ent.yaw, pitch = ent.pitch;
   const sy = Math.sin(yaw), cy = Math.cos(yaw), sp = Math.sin(pitch), cp = Math.cos(pitch);
@@ -6252,19 +6333,43 @@ function throwGrenade(ent) {
   const vx = fx * spd + ent.vel.x * 0.4, vy = fy * spd + 3.4 + ent.vel.y * 0.25, vz = fz * spd + ent.vel.z * 0.4;
   ent.grenadeCd = 0.85;
   if (ent.isLocal) sfx('throw', 0.5);
-  if (simRole === 'client') { if (ent.isLocal) netSendGrenade(x, y, z, vx, vy, vz); return; }
-  spawnGrenade(ent, x, y, z, vx, vy, vz);
+  if (simRole === 'client') {
+    if (ent.isLocal) {
+      // eigen worp lokaal tonen (spookgranaat: alleen zicht, geen schade); de host simuleert echt
+      spawnGrenade(ent, x, y, z, vx, vy, vz, true);
+      netSendGrenade(x, y, z, vx, vy, vz);
+    }
+    return;
+  }
+  const g = spawnGrenade(ent, x, y, z, vx, vy, vz, false);
+  if (simRole === 'host') netOnGrenade(g.slot, x, y, z, vx, vy, vz);
 }
-function spawnGrenade(owner, x, y, z, vx, vy, vz) {
-  if (GRENADES.length >= GREN_MAX) GRENADES.shift();
-  GRENADES.push({ owner: owner || null, slot: owner ? owner.slot : 255, x, y, z, vx, vy, vz, t: 0, fuse: GREN_FUSE });
+function dropGrenade(g) { if (g && g.mesh && g.mesh.removeFromParent) g.mesh.removeFromParent(); }
+function spawnGrenade(owner, x, y, z, vx, vy, vz, ghost) {
+  if (GRENADES.length >= GREN_MAX) dropGrenade(GRENADES.shift());
+  const m = makeGrenadeMesh();
+  scene.add(m.mesh);
+  const g = {
+    owner: owner || null, slot: owner ? owner.slot : 255, x, y, z, vx, vy, vz, t: 0, fuse: GREN_FUSE, ghost: !!ghost,
+    mesh: m.mesh, mat: m.mat, lightT: 0,
+    rx: Math.random() * TAU, ry: Math.random() * TAU, rz: Math.random() * TAU,
+    sx: (Math.random() - 0.5) * 18, sy: (Math.random() - 0.5) * 12, sz: (Math.random() - 0.5) * 18
+  };
+  GRENADES.push(g);
+  syncGrenadeVisual(g);
+  return g;
 }
-function clearGrenades() { GRENADES.length = 0; }
+function clearGrenades() { for (const g of GRENADES) dropGrenade(g); GRENADES.length = 0; }
 function updateGrenades(dt) {
   for (let i = GRENADES.length - 1; i >= 0; i--) {
     const g = GRENADES[i];
     g.t += dt;
-    if (g.t >= g.fuse) { GRENADES.splice(i, 1); explodeGrenade(g); continue; }
+    if (g.t >= g.fuse) {
+      GRENADES.splice(i, 1);
+      dropGrenade(g);
+      if (!g.ghost) explodeGrenade(g);
+      continue;
+    }
     g.vy -= GREN_GRAV * dt;
     const drag = Math.exp(-0.55 * dt);
     g.vx *= drag; g.vz *= drag;
@@ -6275,28 +6380,31 @@ function updateGrenades(dt) {
       if (t <= len + 0.05) {
         const nx = HIT_NORMAL.x, ny = HIT_NORMAL.y, nz = HIT_NORMAL.z;
         const rem = Math.max(0, len - t);
-        g.x += dx / len * t + nx * 0.03; g.y += dy / len * t + ny * 0.03; g.z += dz / len * t + nz * 0.03;
+        g.x += dx / len * t + nx * 0.035; g.y += dy / len * t + ny * 0.035; g.z += dz / len * t + nz * 0.035;
         const vn = g.vx * nx + g.vy * ny + g.vz * nz;
         if (vn < 0) { g.vx -= 1.45 * vn * nx; g.vy -= 1.45 * vn * ny; g.vz -= 1.45 * vn * nz; }
         g.vx *= 0.55; g.vy *= 0.55; g.vz *= 0.55;
+        g.sx *= 0.55; g.sy *= 0.55; g.sz *= 0.55;
         g.x += dx / len * rem * 0.35; g.z += dz / len * rem * 0.35;
         if (rem > 0.01 && vn < -1.5) sfx3d('bounce', 0.35, listenerPos(), g.x, g.y, g.z);
       } else { g.x += dx; g.y += dy; g.z += dz; }
     }
-    if (g.y < MAP_MIN_Y - VOID_DEPTH - 4) GRENADES.splice(i, 1);
+    g.rx += g.sx * dt; g.ry += g.sy * dt; g.rz += g.sz * dt;
+    syncGrenadeVisual(g);
+    if (g.y < MAP_MIN_Y - VOID_DEPTH - 4) { GRENADES.splice(i, 1); dropGrenade(g); }
   }
 }
 function grenadeExplosionFx(x, y, z, remote) {
   const cx = x, cy = Math.max(y, 0.12), cz = z;
   triggerFlash(cx, cy + 0.3, cz, 1.9);
   // vuurvonken die wegschieten
-  for (let i = 0; i < 26; i++) {
+  for (let i = 0; i < 34; i++) {
     const a = Math.random() * TAU, e = Math.random() * PI - PI * 0.5, sp = 2.5 + Math.random() * 7;
     spawnSpark(cx, cy + 0.15, cz, Math.cos(a) * Math.cos(e) * sp, Math.sin(e) * sp + 2.0, Math.sin(a) * Math.cos(e) * sp,
       1.0, 0.62 + Math.random() * 0.3, 0.22, 0.09 + Math.random() * 0.1, 0.28 + Math.random() * 0.3, 14);
   }
   // korte vuurbal
-  for (let i = 0; i < 7; i++) {
+  for (let i = 0; i < 10; i++) {
     spawnSpark(cx + (Math.random() - 0.5) * 0.5, cy + 0.2 + Math.random() * 0.5, cz + (Math.random() - 0.5) * 0.5,
       (Math.random() - 0.5) * 1.2, 0.8 + Math.random(), (Math.random() - 0.5) * 1.2,
       1.0, 0.72, 0.3, 0.9 + Math.random() * 0.9, 0.16 + Math.random() * 0.12, 0);
@@ -6825,6 +6933,7 @@ function updateMatch(dt) {
         applyLocalInput(dt);
         if (localEnt.respawnT > 0) localEnt.respawnT = Math.max(0, localEnt.respawnT - dt);
       }
+      updateGrenades(dt);
     }
     updateRemoteInterp(dt);
     return;
@@ -6964,7 +7073,7 @@ const OP = {
   HELLO: 1, STATE: 2, SHOT: 3, RESPAWN: 4, PING: 5, LEAVE: 6, CHAT: 7, PROFILE: 8, GREN: 9,
   LOBBY: 20, DENY: 21, START: 22, SNAP: 23, EVENTS: 24, PONG: 25, CLOSE: 26, CHATOUT: 27, MAP: 28, BACKTO: 29
 };
-const EV = { SHOT: 1, HIT: 2, KILL: 3, RESPAWN: 4, GONE: 5, ADD: 6, OVER: 7, GRENX: 8 };
+const EV = { SHOT: 1, HIT: 2, KILL: 3, RESPAWN: 4, GONE: 5, ADD: 6, OVER: 7, GRENX: 8, GREN: 9 };
 const ZONE_CODE = { '': 0, head: 1, torso: 2, limb: 3, void: 4 };
 const ZONE_NAME = ['', 'head', 'torso', 'limb', 'void'];
 const Q_ANG = 32767 / Math.PI;
@@ -7331,7 +7440,8 @@ function netHostMsg(conn, buf) {
       conn.lastGren = now;
       const x = r.i16() / 100, y = r.i16() / 100, z = r.i16() / 100;
       const vx = r.i16() / 100, vy = r.i16() / 100, vz = r.i16() / 100;
-      spawnGrenade(e, x, y, z, vx, vy, vz);
+      const g = spawnGrenade(e, x, y, z, vx, vy, vz, false);
+      netOnGrenade(g.slot, x, y, z, vx, vy, vz);
       sfx3d('throw', 0.5, listenerPos(), x, y, z);
       break;
     }
@@ -7671,6 +7781,11 @@ function netOnGrenadeFx(slot, x, y, z) {
   netEventQ.push({ k: 'GRENX', slot, x, y, z });
   if (netEventQ.length > 120) netEventQ.splice(0, netEventQ.length - 120);
 }
+function netOnGrenade(slot, x, y, z, vx, vy, vz) {
+  if (net.role !== 'host' || !net.conns.length) return;
+  netEventQ.push({ k: 'GREN', slot, x, y, z, vx, vy, vz });
+  if (netEventQ.length > 120) netEventQ.splice(0, netEventQ.length - 120);
+}
 function netRequestRespawn() {
   if (net.role !== 'client' || !net.hostConn || !net.hostConn.open) return;
   const w = new NetW(1);
@@ -7739,6 +7854,11 @@ function netEncodeEvents(list) {
       case 'GRENX':
         w.u8(EV.GRENX); w.u8(ev.slot);
         w.i16(Math.round(ev.x * 100)); w.i16(Math.round(ev.y * 100)); w.i16(Math.round(ev.z * 100));
+        break;
+      case 'GREN':
+        w.u8(EV.GREN); w.u8(ev.slot);
+        w.i16(Math.round(ev.x * 100)); w.i16(Math.round(ev.y * 100)); w.i16(Math.round(ev.z * 100));
+        w.i16(Math.round(ev.vx * 100)); w.i16(Math.round(ev.vy * 100)); w.i16(Math.round(ev.vz * 100));
         break;
       case 'ADD':
         w.u8(EV.ADD); w.u8(ev.slot); w.u8(ev.team); w.str(ev.cls); w.u8(ev.variant); w.u32(rgbOf(ev.accent)); w.str(ev.name); w.str(ev.uid || '');
@@ -7857,6 +7977,16 @@ function netApplyEvent(r) {
       r.u8();
       const x = r.i16() / 100, y = r.i16() / 100, z = r.i16() / 100;
       grenadeExplosionFx(x, y, z, true);
+      break;
+    }
+    case EV.GREN: {
+      const slot = r.u8();
+      const x = r.i16() / 100, y = r.i16() / 100, z = r.i16() / 100;
+      const vx = r.i16() / 100, vy = r.i16() / 100, vz = r.i16() / 100;
+      const sh = get(slot);
+      if (sh && sh.isLocal) return; // eigen worp is al lokaal zichtbaar
+      spawnGrenade(sh || null, x, y, z, vx, vy, vz, true);
+      sfx3d('throw', 0.5, listenerPos(), x, y, z);
       break;
     }
     case EV.ADD: {
