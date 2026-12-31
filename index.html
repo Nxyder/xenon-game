@@ -7306,7 +7306,7 @@ const NET_PREFIX = 'xenon-v2-';
 const NET_MAX_CONNS = 15;
 const OP = {
   HELLO: 1, STATE: 2, SHOT: 3, RESPAWN: 4, PING: 5, LEAVE: 6, CHAT: 7, PROFILE: 8, GREN: 9,
-  LOBBY: 20, DENY: 21, START: 22, SNAP: 23, EVENTS: 24, PONG: 25, CLOSE: 26, CHATOUT: 27, MAP: 28, BACKTO: 29
+  LOBBY: 20, DENY: 21, START: 22, SNAP: 23, EVENTS: 24, PONG: 25, CLOSE: 26, CHATOUT: 27, MAP: 28, BACKTO: 29, LEAVEMATCH: 30
 };
 const EV = { SHOT: 1, HIT: 2, KILL: 3, RESPAWN: 4, GONE: 5, ADD: 6, OVER: 7, GRENX: 8, GREN: 9 };
 const ZONE_CODE = { '': 0, head: 1, torso: 2, limb: 3, void: 4 };
@@ -7559,6 +7559,7 @@ function netOnHostConn(conn) {
     } else if (p) netChatSys(p.name + ' left the party.');
     netBroadcastLobby();
     partyUiSync();
+    if (net.inMatch && netEventQ.length) { netSendAll(netEncodeEvents(netEventQ)); netEventQ.length = 0; }
   };
   conn._drop = drop;
   conn.on('close', drop);
@@ -7727,6 +7728,19 @@ function netHostMsg(conn, buf) {
     }
     case OP.LEAVE: {
       try { conn.close(); } catch (e) { }
+      break;
+    }
+    case OP.LEAVEMATCH: {
+      if (!net.inMatch || !match) break;
+      const e = netEntByPeer.get(conn.peer);
+      if (e) {
+        netEntByPeer.delete(conn.peer);
+        removeEntity(e);
+        netEventQ.push({ k: 'GONE', slot: e.slot });
+        const p = net.lobby.find(x => x.id === conn.peer);
+        netChatSys((p ? p.name : 'A player') + ' left the match.');
+        if (netEventQ.length) { netSendAll(netEncodeEvents(netEventQ)); netEventQ.length = 0; }
+      }
       break;
     }
   }
@@ -9375,7 +9389,13 @@ function returnToLobby() {
   const role = net.role;
   stopMatch();
   if (role === 'host') netHostBackToLobby();
-  else if (role === 'client') { net.inMatch = false; netEventQ = []; }
+  else if (role === 'client') {
+    if (net.inMatch && net.hostConn && net.hostConn.open) {
+      const w = new NetW(1); w.u8(OP.LEAVEMATCH);
+      try { net.hostConn.send(w.done()); } catch (e) { }
+    }
+    net.inMatch = false; netEventQ = [];
+  }
   else netLeaveToMenu();
   showMenuUi();
 }
