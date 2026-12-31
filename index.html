@@ -5012,6 +5012,7 @@ function updateActorVisual(ent, dt, isLocal) {
   const standH = CFG.standHeight || 1.8;
   const low = clamp01(1 - (ent.h || standH) / standH);
   a.crouch = damp(a.crouch, low, 15, dt);
+  a.deepCrouch = damp(a.deepCrouch || 0, (ent.crouchBlocked ? 1 : 0), 15, dt);
   a.slide = damp(a.slide, ent.slideAmt || 0, 15, dt);
   const grounded = ent.grounded !== false;
   a.air = damp(a.air, (grounded || !alive) ? 0 : 1, 10, dt);
@@ -5031,10 +5032,10 @@ function updateActorVisual(ent, dt, isLocal) {
     reloadTilt = Math.sin(clamp01(ent.reloadAmt || 0) * PI);
   }
   // romp
-  bones.hips.position.y = 0.95 - a.crouch * 0.74 - slide * 0.8 + Math.abs(sw) * 0.032 * a.walk + Math.sin(a.phase * 2) * 0.012 * a.walk;
+  bones.hips.position.y = 0.95 - a.crouch * 0.74 - slide * 0.06 + Math.abs(sw) * 0.032 * a.walk + Math.sin(a.phase * 2) * 0.012 * a.walk;
   bones.hips.position.z = -slide * 0.08;
   bones.hips.rotation.set(a.walk * 0.07 - slide * 0.12, sw * 0.05 * a.walk, sw * 0.025 * a.walk);
-  bones.spine.rotation.set(pitch * 0.16 + a.walk * 0.07 - slide * 0.7 - reloadTilt * 0.12 - a.flinch * 0.2, -sw * 0.09 * amp, -sw * 0.03 * a.walk + a.flinch * 0.12);
+  bones.spine.rotation.set(pitch * 0.16 + a.walk * 0.07 - slide * 0.85 - (a.deepCrouch || 0) * 0.5 - reloadTilt * 0.12 - a.flinch * 0.2, -sw * 0.09 * amp, -sw * 0.03 * a.walk + a.flinch * 0.12);
   bones.chest.rotation.set(pitch * 0.30 + a.walk * 0.04 - slide * 0.16 + reloadTilt * 0.1 - a.flinch * 0.16, sw * 0.11 * amp + reloadTilt * 0.2, sw * 0.02 * a.walk);
   bones.neck.rotation.set(pitch * 0.1, -sw * 0.05 * amp, 0);
   bones.head.rotation.set(pitch * 0.2 - a.walk * 0.03 + slide * 0.15, -sw * 0.06 * amp, 0);
@@ -6319,7 +6320,7 @@ function stepPhysics(ent, dt) {
   if (ent.grounded) ent.coyoteT = CFG.coyote ?? 0.12; else ent.coyoteT = Math.max(0, ent.coyoteT - dt);
   // crouch / slide hoogte
   let targetH = standH;
-  if (sliding) targetH = CFG.slideHeight ?? 0.25; else if (cmd.crouch) targetH = CFG.crouchHeight ?? 1.28;
+  if (sliding) targetH = CFG.slideHeight ?? 0.25; else if (forcedCrouch) targetH = Math.min(CFG.crouchHeight ?? 1.28, 0.7); else if (cmd.crouch) targetH = CFG.crouchHeight ?? 1.28;
   if (targetH < ent.h) ent.h = Math.max(targetH, ent.h - standH * 7 * dt);
   else if (targetH > ent.h) {
     const nh = Math.min(targetH, ent.h + standH * 4.2 * dt);
