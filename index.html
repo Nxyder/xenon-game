@@ -6639,11 +6639,11 @@ function grenadeExplosionFx(x, y, z, remote) {
       1.0, 0.72, 0.3, 0.9 + Math.random() * 0.9, 0.16 + Math.random() * 0.12, 0);
   }
   spawnSmokeBurst(cx, cy + 0.2, cz);
-  // camera-schok voor de lokale speler (korter bij = harder)
+  // scherm-schok voor de lokale speler (korter bij = harder)
   if (!remote && localEnt && localEnt.alive) {
     const sdx = localEnt.x - x, sdz = localEnt.z - z;
     const k = clamp01(1 - Math.hypot(sdx, sdz) / 22);
-    if (k > 0) localEnt.camDip = Math.min(0.3, (localEnt.camDip || 0) + 0.28 * k);
+    if (k > 0) { shakeT = Math.max(shakeT, 0.35 + 0.25 * k); shakeAmt = Math.max(shakeAmt, 0.06 + 0.12 * k); }
   }
   if (remote) sfx3d('explosion', 1.15, listenerPos(), x, y, z); else sfx('explosion', 1.0);
 }
@@ -7236,7 +7236,16 @@ function updateCameraFromLocal(dt) {
   const rollT = dead ? 0.3 : clamp(-lat * 0.0042 - (e.slideAmt || 0) * 0.035, -0.085, 0.085);
   e.camRoll = damp(e.camRoll || 0, rollT, 10, dt);
   const eye = e.y + e.eyeH + e.stepOff + e.camDip + e.camEyeY;
-  camera.position.set(e.x, eye, e.z);
+  if (shakeT > 0) {
+    shakeT = Math.max(0, shakeT - dt);
+    const sx = (Math.random() * 2 - 1) * shakeAmt * (shakeT / 0.6);
+    const sy = (Math.random() * 2 - 1) * shakeAmt * (shakeT / 0.6);
+    const sz = (Math.random() * 2 - 1) * shakeAmt * (shakeT / 0.6);
+    camera.position.set(e.x + sx, eye + sy, e.z + sz);
+    if (shakeT <= 0) shakeAmt = 0;
+  } else {
+    camera.position.set(e.x, eye, e.z);
+  }
   const pitchView = dead ? e.pitch * 0.55 + 0.14 : e.pitch + e.recoilVis;
   camera.rotation.set(clamp(pitchView, -1.53, 1.53), e.yaw, e.camRoll, 'YXZ');
   const ads = easeInOut(clamp01(e.adsAmt || 0));
@@ -8469,6 +8478,7 @@ const input = {
   lookYaw: 0, lookPitch: 0, active: false
 };
 let paused = false, pauseOpen = false, fallbackLook = false, hadLock = false;
+let shakeT = 0, shakeAmt = 0;
 let hitmarkT = 0, killpopT = 0, hurtFlashT = 0, sbT = 0, healT = 0, hudHpPrev = 0;
 let partyStatusText = '', partyStatusErr = false;
 let roomMeta = { cfg: null, mapName: 'Arena' };
@@ -10060,6 +10070,7 @@ function frame(now) {
   if (net.role === 'client') netClientCheckInactive(rawDt);
 
   if (match && !paused) updateCameraFromLocal(simDt);
+  if (shakeT > 0) { shakeT = Math.max(0, shakeT - rawDt); if (shakeT <= 0) shakeAmt = 0; }
 
   if (!paused) {
     U.uTime.value += simDt;
