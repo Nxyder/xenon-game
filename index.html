@@ -6666,12 +6666,15 @@ function updateVisuals(dt) {
       }
       if (a.culled) { a.culled = false; a.snap = true; a.group.visible = true; }
       // ---- LOD: verre acteurs minder vaak poseren (scheelt SkinnedMesh + IK-werk) ----
+      // Bugfix: gebruik een eigen dt per acteur. Vroeger werd `dt` in de lus overschreven,
+      // waardoor volgende (ook nabije) acteurs een te grote dt kregen en animaties horten.
+      let adt = dt;
       if (!a.preview && d2h > 784) {
         a.lodT = (a.lodT || 0) + dt;
         if (a.lodT < 0.034) continue;
-        dt = a.lodT; a.lodT = 0;
+        adt = a.lodT; a.lodT = 0;
       } else if (a.lodT) a.lodT = 0;
-      updateActorVisual(e, dt, false);
+      updateActorVisual(e, adt, false);
     }
     const active = match.started && !match.over && gamePhase === 'playing';
     updateVM(dt, active ? localEnt : null);
