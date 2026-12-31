@@ -6333,7 +6333,8 @@ function makeGrenadeMesh() {
   const mat = makeActorMaterial(false, { fill: 0.06 });
   const mesh = new THREE.Mesh(GREN_GEO, mat);
   mesh.frustumCulled = false;
-  mesh.scale.setScalar(1.15);
+  // iets groter dan echt, zodat je de granaat in de vlucht goed ziet
+  mesh.scale.setScalar(1.9);
   return { mesh, mat };
 }
 function syncGrenadeVisual(g) {
@@ -6411,6 +6412,13 @@ function updateGrenades(dt) {
     }
     g.rx += g.sx * dt; g.ry += g.sy * dt; g.rz += g.sz * dt;
     syncGrenadeVisual(g);
+    // lontspoor: klein rookspoor met af en toe een vonkje, zodat je de granaat goed volgt
+    g.trailT = (g.trailT || 0) - dt;
+    if (g.trailT <= 0) {
+      g.trailT = 0.045;
+      spawnSmoke(g.x, g.y, g.z, 0, 0.18, 0, 0.16, 0.5, 0.42, 0.55);
+      if (Math.random() < 0.45) spawnSpark(g.x, g.y + 0.05, g.z, (Math.random() - 0.5) * 0.7, 0.3 + Math.random() * 0.6, (Math.random() - 0.5) * 0.7, 1.0, 0.7, 0.3, 0.18, 0.12, 0);
+    }
     if (g.y < MAP_MIN_Y - VOID_DEPTH - 4) { GRENADES.splice(i, 1); dropGrenade(g); }
   }
 }
