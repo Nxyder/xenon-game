@@ -8913,8 +8913,8 @@ function doRespawn() {
 }
 function hudOnHurt() { hurtFlashT = Math.max(hurtFlashT, 0.38); }
 
-const _hudV = {};
-function hudResetCache() { for (const k in _hudV) delete _hudV[k]; }
+const _hudV = {}, _hudC = {};
+function hudResetCache() { for (const k in _hudV) delete _hudV[k]; for (const k in _hudC) delete _hudC[k]; }
 function hudTxt(node, key, val) {
   if (!node || _hudV[key] === val) return;
   _hudV[key] = val; node.textContent = val;
@@ -8927,9 +8927,10 @@ function hudCss(node, key, val, prop) {
 }
 function hudCls(node, key, cls, on) {
   if (!node) return;
-  const k = key + '|' + cls; on = !!on;
-  if (_hudV[k] === on) return;
-  _hudV[k] = on; node.classList.toggle(cls, on);
+  on = !!on;
+  let m = _hudC[key]; if (!m) m = _hudC[key] = {};
+  if (m[cls] === on) return;
+  m[cls] = on; node.classList.toggle(cls, on);
 }
 
 function characterAvatarSvg(cls, accent) {
