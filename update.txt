@@ -11,3 +11,5 @@ Xenon Game - update log
   6. Nametags: dirty-rect object is reused instead of allocated every frame.
   7. Viewmodel check: compare fields instead of building a key string every frame.
   8. Render: no colour clear in matches, because the sky fills every open pixel.
+  9. Lobby stage tags: write style only when the position changes.
+ 10. Nametags: read the name once per tag.
