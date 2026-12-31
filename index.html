@@ -5595,10 +5595,11 @@ function drawNametags(dt) {
     const size = clamp(16 - dist * 0.16, 10, 16);
     const font = `600 ${size}px system-ui, "Segoe UI", Arial, sans-serif`;
     if (font !== lastFont) { lastFont = font; fxc.font = font; }
+    const nm = ent.name || 'Player';
     fxc.globalAlpha = alpha;
-    fxc.strokeText(ent.name || 'Player', sx, sy);
+    fxc.strokeText(nm, sx, sy);
     fxc.fillStyle = friendly ? '#bfeaff' : '#fff2f2';
-    fxc.fillText(ent.name || 'Player', sx, sy);
+    fxc.fillText(nm, sx, sy);
     // hp-balkje
     if (!friendly) {
       const bw = 38, bh = 4;
