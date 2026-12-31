@@ -5035,14 +5035,15 @@ function buildVMGeo(cls, team, accent, variant) {
   return mb.geometry();
 }
 function ensureVM(cls, team, accent, variant) {
-  const key = cls + '|' + team + '|' + accent;
-  if (vm.key === key && vm.root) return;
+  // Zelfde vergelijking als de oude string-key, maar zonder per frame een string te bouwen.
+  if (vm.root && vm.kCls === cls && vm.kTeam === team && vm.kAccent === accent) return;
   if (vm.root) {
     vmScene.remove(vm.root);
     if (vm.gunMesh) vm.gunMesh.geometry.dispose();
     if (vm.mat) vm.mat.dispose();
   }
-  vm.key = key;
+  vm.key = cls + '|' + team + '|' + accent;
+  vm.kCls = cls; vm.kTeam = team; vm.kAccent = accent;
   vm.root = new THREE.Group();
   vm.gunG = new THREE.Group();
   vm.gunG.rotation.order = 'YXZ';
