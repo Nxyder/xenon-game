@@ -5596,7 +5596,7 @@ const fxGroup = new THREE.Group();
 scene.add(fxGroup);
 
 // ---------- kogels: kleine lichtpuntjes die van de loop naar het inslagpunt vliegen ----------
-const TR_MAX = 40;
+const TR_MAX = 24;
 const trGeo = new THREE.BufferGeometry();
 const trPos = new Float32Array(TR_MAX * 3), trCol = new Float32Array(TR_MAX * 3), trSize = new Float32Array(TR_MAX), trAlpha = new Float32Array(TR_MAX);
 trSize.fill(0.05); // constante puntgrootte: nooit per frame uploaden
@@ -5673,7 +5673,7 @@ function updateTracers(dt) {
 function clearTracers() { for (const t of TRACERS) t.active = false; trGeo.setDrawRange(0, 0); trAny = false; trDrawn = false; trPoints.visible = false; }
 
 // ---------- sparks (punten) ----------
-const SPK_MAX = 320;
+const SPK_MAX = 192;
 const spkGeo = new THREE.BufferGeometry();
 const spkPos = new Float32Array(SPK_MAX * 3), spkCol = new Float32Array(SPK_MAX * 3), spkSize = new Float32Array(SPK_MAX), spkAlpha = new Float32Array(SPK_MAX);
 spkGeo.setAttribute('position', new THREE.BufferAttribute(spkPos, 3).setUsage(THREE.DynamicDrawUsage));
@@ -5799,7 +5799,7 @@ function updateSparks(dt) {
 function clearSparks() { for (const s of SPARKS) s.active = false; spkPos.fill(0); spkSize.fill(0); spkAlpha.fill(0); spkGeo.attributes.aSize.needsUpdate = true; spkGeo.attributes.aAlpha.needsUpdate = true; spkAny = false; spkDrawn = false; spkPoints.visible = false; }
 
 // ---------- rook: een paar kleine opstijgende blobs met collisie ----------
-const SMK_MAX = 48;
+const SMK_MAX = 32;
 const smkGeo = new THREE.BufferGeometry();
 const smkPos = new Float32Array(SMK_MAX * 3), smkSize = new Float32Array(SMK_MAX), smkAlpha = new Float32Array(SMK_MAX);
 smkGeo.setAttribute('position', new THREE.BufferAttribute(smkPos, 3).setUsage(THREE.DynamicDrawUsage));
@@ -5883,7 +5883,7 @@ function updateSmoke(dt) {
 function clearSmoke() { for (const s of SMOKE) s.active = false; smkPos.fill(0); smkSize.fill(0); smkAlpha.fill(0); smkGeo.attributes.position.needsUpdate = true; smkGeo.attributes.aSize.needsUpdate = true; smkGeo.attributes.aAlpha.needsUpdate = true; smkAny = false; smkDrawn = false; smkPoints.visible = false; }
 
 // ---------- brokstukken van explosies: een instanced mesh, eigen simpele collisie ----------
-const DEB_MAX = 32;
+const DEB_MAX = 20;
 const debGeo = new THREE.BoxGeometry(1, 1, 1);
 const debMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
 const debMesh = new THREE.InstancedMesh(debGeo, debMat, DEB_MAX);
@@ -5955,7 +5955,7 @@ function clearDebris() {
 }
 
 // ---------- inslagmarkeringen ----------
-const MARK_MAX = 48;
+const MARK_MAX = 32;
 const markTex = (() => {
   const cv = document.createElement('canvas'); cv.width = cv.height = 32; const g = cv.getContext('2d');
   const gr = g.createRadialGradient(16, 16, 1, 16, 16, 15);
@@ -6705,30 +6705,30 @@ const GREN_GEO = (() => {
   const R = 0.052, SY = 1.14;
   const bodyR = y => R * Math.sqrt(Math.max(0.04, 1 - (y / (R * SY)) * (y / (R * SY))));
   // romp
-  add(new THREE.SphereGeometry(R, 22, 16), '#414d2e', 0.22, 0, 0, 0, 0, 0, 0, 1, SY, 1);
+  add(new THREE.SphereGeometry(R, 12, 8), '#414d2e', 0.22, 0, 0, 0, 0, 0, 0, 1, SY, 1);
   // fragmentatiegroeven
-  for (const gy of [-0.030, -0.006, 0.019]) {
-    add(new THREE.TorusGeometry(bodyR(gy) + 0.0006, 0.0030, 6, 22), '#2a3320', 0.26, 0, gy, 0, PI / 2, 0, 0);
+  for (const gy of [-0.030, 0.019]) {
+    add(new THREE.TorusGeometry(bodyR(gy) + 0.0006, 0.0030, 5, 12), '#2a3320', 0.26, 0, gy, 0, PI / 2, 0, 0);
   }
   // gele band (markering)
   const by = 0.036, br = bodyR(by);
-  add(new THREE.CylinderGeometry(br, br, 0.009, 22, 1, true), '#c9a227', 0.42, 0, by, 0);
+  add(new THREE.CylinderGeometry(br, br, 0.009, 12, 1, true), '#c9a227', 0.42, 0, by, 0);
   // hals / kraag
-  add(new THREE.CylinderGeometry(0.0235, 0.027, 0.016, 18), '#2b2f36', 0.62, 0, 0.062, 0);
+  add(new THREE.CylinderGeometry(0.0235, 0.027, 0.016, 10, 1), '#2b2f36', 0.62, 0, 0.062, 0);
   // ontstekerhuis
-  add(new THREE.CylinderGeometry(0.020, 0.021, 0.032, 18), '#40454d', 0.58, 0, 0.085, 0);
+  add(new THREE.CylinderGeometry(0.020, 0.021, 0.032, 10, 1), '#40454d', 0.58, 0, 0.085, 0);
   // gekartelde ring op de ontsteker
-  add(new THREE.CylinderGeometry(0.0225, 0.0225, 0.007, 18), '#23272c', 0.50, 0, 0.097, 0);
+  add(new THREE.CylinderGeometry(0.0225, 0.0225, 0.007, 10, 1), '#23272c', 0.50, 0, 0.097, 0);
   // slagpin-kop
-  add(new THREE.CylinderGeometry(0.008, 0.010, 0.008, 12), '#565c66', 0.75, 0, 0.104, 0);
+  add(new THREE.CylinderGeometry(0.008, 0.010, 0.008, 8, 1), '#565c66', 0.75, 0, 0.104, 0);
   // veiligheidsknop (spoon): bovenklem, lange arm, omgebogen tip
   add(new THREE.BoxGeometry(0.024, 0.012, 0.016), '#787e88', 0.85, 0.014, 0.098, 0.002, 0, 0, 0.06);
   add(new THREE.BoxGeometry(0.013, 0.092, 0.006), '#8a9099', 0.88, 0.0225, 0.048, 0.010, 0, 0, 0.10);
   add(new THREE.BoxGeometry(0.018, 0.012, 0.009), '#787e88', 0.85, 0.0262, 0.001, 0.012, 0, 0, -0.5);
   // veiligheidspen (dwars door de ontsteker)
-  add(new THREE.CylinderGeometry(0.0027, 0.0027, 0.066, 8), '#9aa1a9', 0.95, -0.008, 0.090, 0, 0, 0, PI / 2);
+  add(new THREE.CylinderGeometry(0.0027, 0.0027, 0.066, 6, 1), '#9aa1a9', 0.95, -0.008, 0.090, 0, 0, 0, PI / 2);
   // trekring
-  add(new THREE.TorusGeometry(0.020, 0.0027, 8, 22), '#b3bac2', 0.95, -0.040, 0.088, 0, 0, PI / 2, 0);
+  add(new THREE.TorusGeometry(0.020, 0.0027, 6, 12), '#b3bac2', 0.95, -0.040, 0.088, 0, 0, PI / 2, 0);
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
@@ -6737,10 +6737,11 @@ const GREN_GEO = (() => {
   return g;
 })();
 function makeGrenadeMesh() {
-  const mat = makeActorMaterial(false, { fill: 0.06 });
+  const mat = new THREE.MeshBasicMaterial({ vertexColors: true, fog: true });
   const mesh = new THREE.Mesh(GREN_GEO, mat);
   mesh.frustumCulled = false;
   // iets groter dan echt, zodat je de granaat in de vlucht goed ziet
+  mesh.frustumCulled = true;
   mesh.scale.setScalar(1.9);
   return { mesh, mat };
 }
@@ -6748,8 +6749,6 @@ function syncGrenadeVisual(g) {
   if (!g.mesh) return;
   g.mesh.position.set(g.x, g.y, g.z);
   g.mesh.rotation.set(g.rx, g.ry, g.rz);
-  g.lightT = (g.lightT || 0) - 1;
-  if (g.lightT <= 0) { g.lightT = 8; setActorLights(g.mat, nearestLights(g.x, g.y, g.z)); }
 }
 function throwGrenade(ent) {
   const yaw = ent.yaw, pitch = ent.pitch;
@@ -6805,7 +6804,7 @@ function updateGrenades(dt) {
     const len = Math.hypot(dx, dy, dz);
     if (len > 1e-7) {
       // in kleine stapjes bewegen, zodat dunne oppervlakken niet doorgelaten worden
-      const maxStep = 0.05;
+      const maxStep = 0.12;
       const steps = Math.max(1, Math.ceil(len / maxStep));
       const sdx = dx / steps, sdy = dy / steps, sdz = dz / steps;
       let bounced = false;
@@ -6832,8 +6831,8 @@ function updateGrenades(dt) {
     // lontspoor: af en toe een vonkje, zodat je de granaat goed volgt
     g.trailT = (g.trailT || 0) - dt;
     if (g.trailT <= 0) {
-      g.trailT = 0.045;
-      if (Math.random() < 0.45) spawnSpark(g.x, g.y + 0.05, g.z, (Math.random() - 0.5) * 0.7, 0.3 + Math.random() * 0.6, (Math.random() - 0.5) * 0.7, 1.0, 0.7, 0.3, 0.18, 0.12, 0);
+      g.trailT = 0.08;
+      if (Math.random() < 0.25) spawnSpark(g.x, g.y + 0.05, g.z, (Math.random() - 0.5) * 0.7, 0.3 + Math.random() * 0.6, (Math.random() - 0.5) * 0.7, 1.0, 0.7, 0.3, 0.18, 0.12, 0);
     }
     if (g.y < MAP_MIN_Y - VOID_DEPTH - 4) { GRENADES.splice(i, 1); dropGrenade(g); }
   }
@@ -6853,35 +6852,35 @@ function grenadeExplosionFx(x, y, z, remote) {
     }
   }
   // witte kernflits van de ontploffing
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 3; i++) {
     spawnSpark(cx + (Math.random() - 0.5) * 0.4, cy + 0.3 + Math.random() * 0.6, cz + (Math.random() - 0.5) * 0.4,
       (Math.random() - 0.5) * 1.5, 1.2 + Math.random() * 2.0, (Math.random() - 0.5) * 1.5,
       1.0, 0.95, 0.8, 1.3 + Math.random() * 1.2, 0.22 + Math.random() * 0.16, 0);
   }
   // opstijgende vuurbal
-  for (let i = 0; i < 16; i++) {
+  for (let i = 0; i < 8; i++) {
     const a = Math.random() * TAU, r = Math.random() * 0.9;
     spawnSpark(cx + Math.cos(a) * r, cy + 0.2 + Math.random() * 0.8, cz + Math.sin(a) * r,
       Math.cos(a) * (0.4 + Math.random() * 1.4), 2.2 + Math.random() * 2.6, Math.sin(a) * (0.4 + Math.random() * 1.4),
       1.0, 0.62 + Math.random() * 0.3, 0.24, 0.9 + Math.random() * 1.1, 0.30 + Math.random() * 0.26, -1.5);
   }
   // vonken die in alle richtingen wegschieten
-  for (let i = 0; i < 64; i++) {
+  for (let i = 0; i < 24; i++) {
     const u = Math.random() * 2 - 1, a = Math.random() * TAU, r = Math.sqrt(Math.max(0, 1 - u * u));
     const sp = 5 + Math.random() * 9;
     spawnSpark(cx, cy + 0.2, cz, r * Math.cos(a) * sp, u * sp + 1.5, r * Math.sin(a) * sp,
       1.0, 0.6 + Math.random() * 0.3, 0.2, 0.08 + Math.random() * 0.09, 0.3 + Math.random() * 0.35, 12);
   }
   // korte vuurbal
-  for (let i = 0; i < 24; i++) {
+  for (let i = 0; i < 12; i++) {
     spawnSpark(cx + (Math.random() - 0.5) * 0.5, cy + 0.2 + Math.random() * 0.5, cz + (Math.random() - 0.5) * 0.5,
       (Math.random() - 0.5) * 1.2, 0.8 + Math.random(), (Math.random() - 0.5) * 1.2,
       1.0, 0.72, 0.3, 0.9 + Math.random() * 0.9, 0.16 + Math.random() * 0.12, 0);
   }
-  spawnSmokeBurst(cx, cy + 0.3, cz, 9, 1.1);
-  spawnDebrisBurst(cx, cy + 0.2, cz, 22);
+  spawnSmokeBurst(cx, cy + 0.3, cz, 4, 1.0);
+  spawnDebrisBurst(cx, cy + 0.2, cz, 10);
   // schokgolf-ring
-  for (let i = 0; i < 24; i++) {
+  for (let i = 0; i < 12; i++) {
     const a = (i / 12) * TAU;
     const sp = 14 + Math.random() * 4;
     spawnSpark(cx, cy + 0.15, cz, Math.cos(a) * sp, 0.6 + Math.random() * 1.4, Math.sin(a) * sp,
@@ -7546,9 +7545,9 @@ function updateVisuals(dt) {
       // Bugfix: gebruik een eigen dt per acteur. Vroeger werd `dt` in de lus overschreven,
       // waardoor volgende (ook nabije) acteurs een te grote dt kregen en animaties horten.
       let adt = dt;
-      if (!a.preview && d2h > 784) {
+      if (!a.preview && d2h > 900) {
         a.lodT = (a.lodT || 0) + dt;
-        if (a.lodT < 0.034) continue;
+        if (a.lodT < 0.05) continue;
         adt = a.lodT; a.lodT = 0;
       } else if (a.lodT) a.lodT = 0;
       updateActorVisual(e, adt, false);
@@ -8274,7 +8273,7 @@ function netOnShot(shooter, mx, my, mz, res) {
     k: 'SHOT', slot: shooter.slot, mx, my, mz, hx: res.hx, hy: res.hy, hz: res.hz, nx: res.nx, ny: res.ny, nz: res.nz,
     hw: res.hitWorld ? 1 : 0, tg: res.target ? res.target.slot : 255, zo: ZONE_CODE[res.zone] || 0, sw: res.swing != null ? res.swing + 1 : 0
   });
-  if (netEventQ.length > 120) netEventQ.splice(0, netEventQ.length - 120);
+  if (netEventQ.length > 60) netEventQ.splice(0, netEventQ.length - 60);
 }
 function netOnDamage(target, dmg, attacker, zone, killed, dx, dy, dz) {
   if (net.role !== 'host' || !net.conns.length) return;
@@ -8319,12 +8318,12 @@ function netSendGrenade(x, y, z, vx, vy, vz) {
 function netOnGrenadeFx(slot, x, y, z) {
   if (net.role !== 'host' || !net.conns.length) return;
   netEventQ.push({ k: 'GRENX', slot, x, y, z });
-  if (netEventQ.length > 120) netEventQ.splice(0, netEventQ.length - 120);
+  if (netEventQ.length > 60) netEventQ.splice(0, netEventQ.length - 60);
 }
 function netOnGrenade(slot, x, y, z, vx, vy, vz) {
   if (net.role !== 'host' || !net.conns.length) return;
   netEventQ.push({ k: 'GREN', slot, x, y, z, vx, vy, vz });
-  if (netEventQ.length > 120) netEventQ.splice(0, netEventQ.length - 120);
+  if (netEventQ.length > 60) netEventQ.splice(0, netEventQ.length - 60);
 }
 function netRequestRespawn() {
   if (net.role !== 'client' || !net.hostConn || !net.hostConn.open) return;
@@ -8366,8 +8365,8 @@ function netChatOut(ch, text) {
 // ---------- events ----------
 function netEncodeEvents(list) {
   const w = new NetW(256);
-  w.u8(OP.EVENTS); w.u8(Math.min(255, list.length));
-  const n = Math.min(255, list.length);
+  w.u8(OP.EVENTS);   w.u8(Math.min(128, list.length));
+  const n = Math.min(128, list.length);
   for (let i = 0; i < n; i++) {
     const ev = list[i];
     switch (ev.k) {
@@ -8677,7 +8676,7 @@ function netTick(dt) {
     // Adaptive snapshot rate: the host works less per second when more players are connected.
     let openN = 0;
     for (const c of net.conns) if (c && c.open) openN++;
-    netSnapT = openN <= 3 ? 1 / 30 : openN <= 6 ? 1 / 20 : openN <= 10 ? 1 / 15 : 1 / 12;
+    netSnapT = openN <= 3 ? 1 / 30 : openN <= 6 ? 1 / 24 : openN <= 12 ? 1 / 18 : 1 / 12;
     if (netEventQ.length) { netSendAll(netEncodeEvents(netEventQ)); netEventQ.length = 0; }
     if (netSnapBusy && performance.now() > netSnapDeadline) netSnapBusy = false;
     if (netSnapBusy) return;
@@ -8685,7 +8684,7 @@ function netTick(dt) {
   } else if (net.role === 'client') {
     netStateT -= dt;
     if (netStateT > 0) return;
-    netStateT = 1 / 30;
+    netStateT = 1 / 20;
     const e = localEnt;
     if (e && net.hostConn && net.hostConn.open) {
       const w = new NetW(16);
