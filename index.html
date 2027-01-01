@@ -2163,6 +2163,7 @@ function updateDynRes(dt, active) {
 //  AUDIO — WebAudio synth (geen externe bestanden)
 // ============================================================
 let AC = null, masterGain = null, noiseBuf = null;
+let ambWind = null;
 const sfxLast = {};
 function initAudio() {
   if (AC) return;
@@ -2178,7 +2179,25 @@ function initAudio() {
     const d = noiseBuf.getChannelData(0);
     for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     decodeBombAudio();
+    startAmbientWind();
   } catch (e) { AC = null; }
+}
+// zachte wind die altijd doorloopt
+function startAmbientWind() {
+  if (!AC || !noiseBuf || ambWind) return;
+  try {
+    const src = AC.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+    const hp = AC.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 110; hp.Q.value = 0.5;
+    const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 520; lp.Q.value = 0.6;
+    const g = AC.createGain();
+    g.gain.value = 0.17;
+    const lfo = AC.createOscillator(); lfo.frequency.value = 0.08;
+    const lfoG = AC.createGain(); lfoG.gain.value = 0.08;
+    lfo.connect(lfoG); lfoG.connect(g.gain);
+    src.connect(hp); hp.connect(lp); lp.connect(g); g.connect(masterGain);
+    src.start(); lfo.start();
+    ambWind = { src, g };
+  } catch (e) { ambWind = null; }
 }
 function resumeAudio() { if (AC && AC.state === 'suspended') { AC.resume().catch(() => { }); } }
 function setAudioVolume(v) { if (masterGain) masterGain.gain.value = clamp(v / 100, 0, 1) * 0.85; }
@@ -6827,7 +6846,7 @@ function grenadeExplosionFx(x, y, z, remote) {
     if (sd < SR) {
       const near = Math.pow(1 - sd / SR, 1.7);
       const low = clamp01(1 - Math.max(0, y) / 2.4);
-      addCamShake((0.06 + 0.46 * near) * (0.5 + 0.5 * low), 0.25 + 0.85 * near * (0.55 + 0.45 * low));
+      addCamShake((0.006 + 0.046 * near) * (0.5 + 0.5 * low), 0.25 + 0.85 * near * (0.55 + 0.45 * low));
     }
   }
   // witte kernflits van de ontploffing
@@ -7545,6 +7564,14 @@ function updateVisuals(dt) {
 // ============================================================
 const NET_CODE_ALPHA = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const NET_PREFIX = 'xenon-v2-';
+// ICE servers: meerdere STUN servers en werkende TURN relays als terugval bij strenge NAT
+const NET_ICE = {
+  iceServers: [
+    { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] },
+    { urls: ['turn:free.expressturn.com:3478'], username: '000000002114019407', credential: 'lG4273uX7BP6R+hWS9fFAoWu7hc=' }
+  ],
+  sdpSemantics: 'unified-plan'
+};
 const NET_MAX_CONNS = 15;
 const OP = {
   HELLO: 1, STATE: 2, SHOT: 3, RESPAWN: 4, PING: 5, LEAVE: 6, CHAT: 7, PROFILE: 8, GREN: 9,
@@ -7740,7 +7767,7 @@ function netHostRoom() {
     if (net.role !== 'host') return;
     const id = NET_PREFIX + net.code;
     let p;
-    try { p = new window.Peer(id, { debug: 0 }); } catch (e) { netHostFail('Could not start a connection.'); return; }
+    try { p = new window.Peer(id, { debug: 0, config: NET_ICE }); } catch (e) { netHostFail('Could not start a connection.'); return; }
     peer = p;
     let opened = false;
     p.on('open', () => {
@@ -8092,7 +8119,7 @@ function netJoinRoom(codeIn) {
   net.role = 'client'; net.code = code; net.connecting = true;
   partyUiSync('Connecting to room ' + code + '…');
   let p;
-  try { p = new window.Peer({ debug: 0 }); } catch (e) { joinFail('Could not start a connection.'); return; }
+  try { p = new window.Peer({ debug: 0, config: NET_ICE }); } catch (e) { joinFail('Could not start a connection.'); return; }
   peer = p;
   let conn = null, settled = false;
   p.on('open', () => {
