@@ -292,6 +292,7 @@ button{background:none;border:0;cursor:pointer}
 #hud{position:fixed;inset:0;z-index:10;pointer-events:none}
 #vignette{position:absolute;inset:0;pointer-events:none;will-change:opacity;transform:translateZ(0);transition:opacity .18s;opacity:.8;background:radial-gradient(ellipse at 50% 50%,rgba(0,0,0,0) 52%,rgba(0,0,0,.55) 100%)}
 #vignette.hurt{opacity:1;background:radial-gradient(ellipse at 50% 50%,rgba(255,60,66,0) 42%,rgba(230,30,40,.62) 100%)}
+#adsVig{position:absolute;inset:0;pointer-events:none;will-change:opacity;opacity:0;background:radial-gradient(circle at 50% 50%,rgba(0,0,0,0) 44%,rgba(0,0,0,.38) 72%,rgba(0,0,0,.82) 100%)}
 #vignette.heal{opacity:1;background:radial-gradient(ellipse at 50% 50%,rgba(62,224,138,0) 52%,rgba(40,200,110,.35) 100%)}
 
 #matchbar{position:absolute;top:14px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px}
@@ -901,6 +902,7 @@ button{background:none;border:0;cursor:pointer}
 
 <div id="hud" class="hidden">
   <div id="vignette" class=""></div>
+  <div id="adsVig"></div>
 
   <div id="hudTopLeft">
     <div id="timerRow">
@@ -1586,7 +1588,7 @@ const el = {
   deathCardL: $('deathCardL'), deathCardR: $('deathCardR'), respawnBtn: $('respawnBtn'),
   hpPanel: $('hpPanel'), hpNum: $('hpNum'), hpFill: $('hpFill'), ammoPanel: $('ammoPanel'), weaponName: $('weaponName'),
   ammoNum: $('ammoNum'), ammoRes: $('ammoRes'), reloadFill: $('reloadFill'), scoreboard: $('scoreboard'),
-  vignette: $('vignette'), hint: $('hint'), pauseBtn: $('pauseBtn'),
+  vignette: $('vignette'), adsVig: $('adsVig'), hint: $('hint'), pauseBtn: $('pauseBtn'),
   pause: $('pause'), pauseSub: $('pauseSub'), resumeBtn: $('resumeBtn'), pauseSettings: $('pauseSettings'), pauseLeave: $('pauseLeave'), pauseLeaveRoom: $('pauseLeaveRoom'),
   over: $('over'), overKicker: $('overKicker'), overTitle: $('overTitle'), overSub: $('overSub'), overBoard: $('overBoard'), rematchBtn: $('rematchBtn'), overLeaveBtn: $('overLeaveBtn')
 };
@@ -5114,15 +5116,15 @@ function updateActorVisual(ent, dt, isLocal) {
     reloadTilt = Math.sin(clamp01(ent.reloadAmt || 0) * PI);
   }
   // romp
-  bones.hips.position.y = 0.95 - a.crouch * 0.74 - slide * 0.06 + Math.abs(sw) * 0.032 * a.walk + Math.sin(a.phase * 2) * 0.012 * a.walk;
+  bones.hips.position.y = 0.95 - a.crouch * 0.74 - slide * 0.10 + Math.abs(sw) * 0.032 * a.walk + Math.sin(a.phase * 2) * 0.012 * a.walk;
   bones.hips.position.z = -slide * 0.08;
   bones.hips.rotation.set(a.walk * 0.07 - slide * 0.12, sw * 0.05 * a.walk, sw * 0.025 * a.walk);
-  bones.spine.rotation.set(pitch * 0.16 + a.walk * 0.07 - slide * 0.85 - (a.deepCrouch || 0) * 0.5 - reloadTilt * 0.12 - a.flinch * 0.2, -sw * 0.09 * amp, -sw * 0.03 * a.walk + a.flinch * 0.12);
-  bones.spine.position.y = 0.14 - slide * 0.35 - (a.deepCrouch || 0) * 0.3;
-  bones.chest.position.y = 0.2 - slide * 0.2 - (a.deepCrouch || 0) * 0.15;
-  bones.chest.rotation.set(pitch * 0.30 + a.walk * 0.04 - slide * 0.16 + reloadTilt * 0.1 - a.flinch * 0.16, sw * 0.11 * amp + reloadTilt * 0.2 + swChest, sw * 0.02 * a.walk);
+  bones.spine.rotation.set(pitch * 0.16 + a.walk * 0.07 - slide * 0.28 - (a.deepCrouch || 0) * 0.5 - reloadTilt * 0.12 - a.flinch * 0.2, -sw * 0.09 * amp, -sw * 0.03 * a.walk + a.flinch * 0.12);
+  bones.spine.position.y = 0.14 - slide * 0.10 - (a.deepCrouch || 0) * 0.3;
+  bones.chest.position.y = 0.2 - slide * 0.04 - (a.deepCrouch || 0) * 0.15;
+  bones.chest.rotation.set(pitch * 0.30 + a.walk * 0.04 - slide * 0.10 + reloadTilt * 0.1 - a.flinch * 0.16, sw * 0.11 * amp + reloadTilt * 0.2 + swChest, sw * 0.02 * a.walk);
   bones.neck.rotation.set(pitch * 0.1, -sw * 0.05 * amp, 0);
-  bones.head.rotation.set(pitch * 0.2 - a.walk * 0.03 + slide * 0.15, -sw * 0.06 * amp, 0);
+  bones.head.rotation.set(pitch * 0.2 - a.walk * 0.03 + slide * 0.10, -sw * 0.06 * amp, 0);
   // mes-zwaai in derde persoon: de arm+mes draaien vanuit de borst
   bones.aim.position.set(BONE_POS.aim[0] + 0.12 * swA, BONE_POS.aim[1] - 0.04 * swA, BONE_POS.aim[2]);
   bones.aim.rotation.set(pitch * 0.54 + reloadTilt * -0.62 - a.fire * 0.09 - slide * 0.12 + 0.22 * swA, reloadTilt * 0.34 - 1.05 * swA, 0.35 * swA);
@@ -5138,9 +5140,9 @@ function updateActorVisual(ent, dt, isLocal) {
     tFtR = lerp(tFtR, 0.25, air); tFtL = lerp(tFtL, 0.2, air);
   }
   if (slide > 0.01) {
-    tHipR = lerp(tHipR, 1.3, slide); tHipL = lerp(tHipL, 0.82, slide);
-    tKnR = lerp(tKnR, -0.2, slide); tKnL = lerp(tKnL, -0.78, slide);
-    tFtR = lerp(tFtR, -0.45, slide); tFtL = lerp(tFtL, -0.2, slide);
+    tHipR = lerp(tHipR, 1.15, slide); tHipL = lerp(tHipL, 0.85, slide);
+    tKnR = lerp(tKnR, -1.05, slide); tKnL = lerp(tKnL, -1.35, slide);
+    tFtR = lerp(tFtR, 0.25, slide); tFtL = lerp(tFtL, 0.2, slide);
   }
   const k = 18;
   a.rHipR = damp(a.rHipR, tHipR, k, dt); a.rHipL = damp(a.rHipL, tHipL, k, dt);
@@ -5401,9 +5403,10 @@ function updateVM(dt, ent) {
   vm.landDip = damp(vm.landDip, 0, 11, dt);
   const ads = easeInOut(vm.adsAmt);
   const swayScale = (1 - ads * 0.7);
-  let gx = lerp(info.hip[0], info.ads[0], ads) + bobX - vm.swayX * 0.00055 * swayScale;
-  let gy = lerp(info.hip[1], info.ads[1], ads) + bobY - vm.swayY * 0.00055 * swayScale - vm.kick * 0.012 - vm.landDip;
-  let gz = lerp(info.hip[2], info.ads[2], ads) + vm.kick * 0.065;
+  // ads zoomt alleen de camera in: de gun blijft gewoon staan waar hij staat
+  let gx = info.hip[0] + bobX - vm.swayX * 0.00055 * swayScale;
+  let gy = info.hip[1] + bobY - vm.swayY * 0.00055 * swayScale - vm.kick * 0.012 - vm.landDip;
+  let gz = info.hip[2] + vm.kick * 0.065;
   let rx = vm.kick * 0.105, ry = -vm.swayX * 0.0008 * swayScale + vm.kick * 0.012, rz = -vm.swayX * 0.0011 * swayScale + Math.sin(vm.bobT) * 0.012 * bobAmt;
   if (ent.reloading) {
     const curve = Math.sin(clamp01(ent.reloadAmt || 0) * PI);
@@ -5432,7 +5435,7 @@ function updateVM(dt, ent) {
     // linkerarm beweegt apart: bij de zwaai naar links, ~3 graden gedraaid
     const a = info.melee ? swingAmount(ent, 1.7) : 0;
     vm.leftG.visible = !scoped;
-    vm.leftG.position.set(lerp(info.hip[0], info.ads[0], ads) + bobX - vm.swayX * 0.00055 * swayScale - 0.16 * a, lerp(info.hip[1], info.ads[1], ads) + bobY - vm.swayY * 0.00055 * swayScale - vm.landDip + 0.02 * a, lerp(info.hip[2], info.ads[2], ads));
+    vm.leftG.position.set(info.hip[0] + bobX - vm.swayX * 0.00055 * swayScale - 0.16 * a, info.hip[1] + bobY - vm.swayY * 0.00055 * swayScale - vm.landDip + 0.02 * a, info.hip[2]);
     vm.leftG.rotation.set(0, 0.052 * a, 0.05 * a);
   }
   const fl = ent.flashT || 0;
@@ -6471,7 +6474,7 @@ function stepPhysics(ent, dt) {
   if (ent.grounded) ent.coyoteT = CFG.coyote ?? 0.12; else ent.coyoteT = Math.max(0, ent.coyoteT - dt);
   // crouch / slide hoogte
   let targetH = standH;
-  if (sliding) targetH = CFG.slideHeight ?? 0.25; else if (forcedCrouch) targetH = Math.min(CFG.crouchHeight ?? 1.28, 0.7); else if (cmd.crouch) targetH = CFG.crouchHeight ?? 1.28;
+  if (sliding) targetH = CFG.slideHeight ?? 0.95; else if (forcedCrouch) targetH = Math.min(CFG.crouchHeight ?? 1.28, 0.7); else if (cmd.crouch) targetH = CFG.crouchHeight ?? 1.28;
   if (targetH < ent.h) ent.h = Math.max(targetH, ent.h - standH * 7 * dt);
   else if (targetH > ent.h) {
     const nh = Math.min(targetH, ent.h + standH * 4.2 * dt);
@@ -6499,7 +6502,7 @@ function stepPhysics(ent, dt) {
   ent.slideAmt = damp(ent.slideAmt, sliding ? 1 : 0, 14, dt);
   ent.sprintAmt = ent.sprintAmt || 0;
   ent.sprintT = ent.sprintT || 0;
-  let baseEye = sliding ? (CFG.eyeSlide ?? 0.15) : (crouched ? (CFG.eyeCrouch ?? 1.08) : (CFG.eyeStand ?? 1.63));
+  let baseEye = sliding ? (CFG.eyeSlide ?? 0.82) : (crouched ? (CFG.eyeCrouch ?? 1.08) : (CFG.eyeStand ?? 1.63));
   baseEye = Math.min(baseEye, Math.max(0.35, ent.h - 0.14));
   ent.eyeH = damp(ent.eyeH, baseEye, 15, dt);
   ent.recoilVis = damp(ent.recoilVis, 0, 13, dt);
@@ -7508,6 +7511,7 @@ function updateCameraFromLocal(dt) {
   if (Math.abs(newFov - camera.fov) > 1e-4) { camera.fov = newFov; camera.updateProjectionMatrix(); }
   const scoped = !dead && !!C.scope && (e.adsAmt || 0) > 0.72;
   if (el.scope) el.scope.classList.toggle('on', scoped);
+  if (el.adsVig) el.adsVig.style.opacity = (scoped || dead) ? '0' : (ads * 0.92).toFixed(3);
 }
 const _visFwd = new THREE.Vector3();
 function updateVisuals(dt) {
