@@ -290,9 +290,9 @@ button{background:none;border:0;cursor:pointer}
    IN-GAME HUD
    ============================================================ */
 #hud{position:fixed;inset:0;z-index:10;pointer-events:none}
-#vignette{position:absolute;inset:0;opacity:1;pointer-events:none;box-shadow:inset 0 0 160px 40px rgba(0,0,0,.45);transition:opacity .25s,box-shadow .25s}
-#vignette.hurt{opacity:1;box-shadow:inset 0 0 180px 40px rgba(255,90,95,.5)}
-#vignette.heal{opacity:1;box-shadow:inset 0 0 180px 40px rgba(62,224,138,.35)}
+#vignette{position:absolute;inset:0;pointer-events:none;will-change:opacity;transform:translateZ(0);transition:opacity .18s;opacity:.8;background:radial-gradient(ellipse at 50% 50%,rgba(0,0,0,0) 52%,rgba(0,0,0,.55) 100%)}
+#vignette.hurt{opacity:1;background:radial-gradient(ellipse at 50% 50%,rgba(255,60,66,0) 42%,rgba(230,30,40,.62) 100%)}
+#vignette.heal{opacity:1;background:radial-gradient(ellipse at 50% 50%,rgba(62,224,138,0) 52%,rgba(40,200,110,.35) 100%)}
 
 #matchbar{position:absolute;top:14px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px}
 .mb-side{min-width:72px;height:46px;display:flex;align-items:center;justify-content:center;padding:0 14px;font-family:var(--display);font-weight:800;font-size:26px;font-variant-numeric:tabular-nums;border-radius:12px;box-shadow:0 4px 0 rgba(0,0,0,.4)}
@@ -1132,7 +1132,7 @@ button{background:none;border:0;cursor:pointer}
     </div>
 
     <div class="cz-grid">
-      <div class="cz-list" id="classList"><button data-cls="triggerman"><b>Triggerman</b><span>ASSAULT</span></button><button data-cls="runner"><b>Runner</b><span>SKIRMISHER</span></button><button data-cls="hunter" class="on"><b>Hunter</b><span>MARKSMAN</span></button><button data-cls="bulwark"><b>Bulwark</b><span>HEAVY SUPPORT</span></button></div>
+      <div class="cz-list" id="classList"><button data-cls="triggerman"><b>Triggerman</b><span>ASSAULT</span></button><button data-cls="runner"><b>Runner</b><span>SKIRMISHER</span></button><button data-cls="hunter" class="on"><b>Hunter</b><span>MARKSMAN</span></button><button data-cls="bulwark"><b>Bulwark</b><span>HEAVY SUPPORT</span></button><button data-cls="knife"><b>Knife</b><span>MELEE</span></button></div>
 
       <div class="cz-detail">
         <div class="cz-tag" id="cdTag">MARKSMAN</div>
@@ -1160,7 +1160,7 @@ button{background:none;border:0;cursor:pointer}
         <div class="label">Player name</div>
         <input id="pfName" maxlength="14" autocomplete="off" spellcheck="false" placeholder="Your name">
         <div class="label">Class</div>
-        <div class="pf-classes" id="pfClasses"><button data-cls="triggerman"><b>Triggerman</b><span>ASSAULT</span></button><button data-cls="runner"><b>Runner</b><span>SKIRMISHER</span></button><button data-cls="hunter" class="on"><b>Hunter</b><span>MARKSMAN</span></button><button data-cls="bulwark"><b>Bulwark</b><span>HEAVY SUPPORT</span></button></div>
+        <div class="pf-classes" id="pfClasses"><button data-cls="triggerman"><b>Triggerman</b><span>ASSAULT</span></button><button data-cls="runner"><b>Runner</b><span>SKIRMISHER</span></button><button data-cls="hunter" class="on"><b>Hunter</b><span>MARKSMAN</span></button><button data-cls="bulwark"><b>Bulwark</b><span>HEAVY SUPPORT</span></button><button data-cls="knife"><b>Knife</b><span>MELEE</span></button></div>
       </section>
 
       <section>
@@ -1242,11 +1242,6 @@ button{background:none;border:0;cursor:pointer}
         <div class="row two">
           <label for="sPerf">Show FPS</label>
           <input type="checkbox" id="sPerf">
-        </div>
-
-        <div class="row two">
-          <label for="sVolSmoke">Volumetric smoke (not clipped by walls)</label>
-          <input type="checkbox" id="sVolSmoke">
         </div>
 
         <h3>Audio</h3>
@@ -1508,14 +1503,14 @@ const settings = Object.assign({
   dynamicRes: false,
   showFps: true,
   invertY: false,
-  volumetricSmoke: false,
+  volumetricSmoke: true,
   targetFps: 60
 }, SAVED_SETTINGS || {});
 // Single resolution scale: no dynamic dropping.
 settings.renderScale = (typeof settings.renderScale === 'number') ? settings.renderScale : 0.75;
 settings.targetFps = 60;
 settings.dynamicRes = false;
-settings.volumetricSmoke = !!settings.volumetricSmoke;
+settings.volumetricSmoke = (settings.volumetricSmoke !== false);
 settings.name = String(settings.name || randomName()).slice(0, 14);
 settings.uid = String(settings.uid || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
 if (settings.uid.length !== 6) settings.uid = genUid();
@@ -1550,7 +1545,7 @@ const selected = Object.assign({
   kills: 25
 }, store.get('selected', {}));
 if (!['solo', 'online'].includes(selected.tab)) selected.tab = 'solo';
-if (!['triggerman', 'runner', 'hunter', 'bulwark'].includes(selected.cls)) selected.cls = 'triggerman';
+if (!['triggerman', 'runner', 'hunter', 'bulwark', 'knife'].includes(selected.cls)) selected.cls = 'triggerman';
 if (!['ffa', 'tdm', 'koth'].includes(selected.mode)) selected.mode = 'tdm';
 if (!['auto', 'red', 'blue'].includes(selected.teamPref)) selected.teamPref = 'auto';
 selected.bots = clamp(Math.round(Number(selected.bots) || 0), 0, 8);
@@ -2210,6 +2205,36 @@ function _outNode(pan) {
   if (!pan) return masterGain;
   try { const p = AC.createStereoPanner(); p.pan.value = clamp(pan, -1, 1); p.connect(masterGain); return p; } catch (e) { return masterGain; }
 }
+// directioneel geluid: zet de bron om naar camera-ruimte en gebruik een HRTF-panner
+const _vSnd = typeof THREE !== 'undefined' ? new THREE.Vector3() : null;
+const _qInv = typeof THREE !== 'undefined' ? new THREE.Quaternion() : null;
+function _spatialOut(x, y, z) {
+  if (!AC || !camera) return masterGain;
+  let dx = x - camera.position.x, dy = y - camera.position.y, dz = z - camera.position.z;
+  if (_vSnd) {
+    _vSnd.set(dx, dy, dz);
+    if (camera.quaternion) _vSnd.applyQuaternion(_qInv.copy(camera.quaternion).invert());
+    dx = _vSnd.x; dy = _vSnd.y; dz = _vSnd.z;
+  }
+  const len = Math.hypot(dx, dy, dz) || 1;
+  const nx = dx / len, ny = dy / len, nz = dz / len;
+  // duidelijker richting: bron op vaste afstand, links/rechts extra versterkt
+  let px = nx * 1.6, py = ny, pz = nz;
+  const pl = Math.hypot(px, py, pz) || 1;
+  px = px / pl * 2.2; py = py / pl * 2.2; pz = pz / pl * 2.2;
+  if (AC.createPanner) {
+    try {
+      const p = AC.createPanner();
+      p.panningModel = 'HRTF';
+      p.distanceModel = 'inverse'; p.refDistance = 1.2; p.maxDistance = 100; p.rolloffFactor = 0.35;
+      if (p.positionX) { p.positionX.value = px; p.positionY.value = py; p.positionZ.value = pz; }
+      else if (p.setPosition) p.setPosition(px, py, pz);
+      p.connect(masterGain);
+      return p;
+    } catch (e) { }
+  }
+  return _outNode(clamp(nx * 1.3, -1, 1));
+}
 function _tone(out, type, f0, f1, dur, vol, when = 0) {
   const t = AC.currentTime + when;
   const o = AC.createOscillator(), g = AC.createGain();
@@ -2235,14 +2260,14 @@ function _noise(out, dur, vol, filterType, f0, f1, q = 1, when = 0) {
   src.start(t, Math.random() * 0.5); src.stop(t + dur + 0.03);
 }
 
-function sfx(name, vol = 1, pan = 0) {
+function sfx(name, vol = 1, pan = 0, pos = null) {
   if (!AC || settings.volume <= 0) return;
   if (AC.state === 'suspended') resumeAudio();
   const now = performance.now();
   const minGap = name === 'step' ? 90 : name === 'hit' ? 22 : 18;
   if (sfxLast[name] && now - sfxLast[name] < minGap) return;
   sfxLast[name] = now;
-  const o = _outNode(pan);
+  const o = pos ? _spatialOut(pos.x, pos.y, pos.z) : _outNode(pan);
   const v = vol;
   switch (name) {
     case 'shot_ar':
@@ -2263,6 +2288,10 @@ function sfx(name, vol = 1, pan = 0) {
     case 'shot_lmg':
       _noise(o, 0.13, 0.58 * v, 'bandpass', 820, 260, 0.6);
       _tone(o, 'square', 88, 38, 0.11, 0.38 * v);
+      break;
+    case 'slash':
+      _noise(o, 0.11, 0.22 * v, 'bandpass', 2600, 700, 0.9);
+      _tone(o, 'triangle', 210, 90, 0.07, 0.08 * v);
       break;
     case 'dry':
       _tone(o, 'square', 1100, 800, 0.035, 0.12 * v);
@@ -2331,16 +2360,13 @@ function sfx(name, vol = 1, pan = 0) {
         _tone(o, 'sine', 55, 22, 1.4, 0.35 * v);
         break;
       }
-      // atoombom-achtig: scherpe knal, zware sub-bass dreun, lang naklinkende donder en een tweede golf
+      // atoombom-achtig: scherpe knal, zware sub-bass dreun, lang naklinkende donder (minder nodes = minder audio-last)
       _noise(o, 0.09, 0.9 * v, 'highpass', 2600, 900, 0.5);
       _noise(o, 0.32, 0.8 * v, 'bandpass', 1100, 260, 0.6);
       _tone(o, 'sawtooth', 125, 22, 1.5, 0.9 * v);
       _tone(o, 'sine', 72, 17, 2.3, 0.9 * v, 0.02);
-      _tone(o, 'square', 56, 20, 1.2, 0.45 * v);
       _noise(o, 2.7, 0.85 * v, 'lowpass', 430, 42, 0.7);
-      _noise(o, 1.9, 0.45 * v, 'lowpass', 150, 38, 0.6, 0.10);
       _noise(o, 1.7, 0.4 * v, 'lowpass', 270, 50, 0.6, 0.45);
-      _tone(o, 'sine', 48, 19, 1.5, 0.5 * v, 0.4);
       break;
     case 'ui':
       _tone(o, 'triangle', 880, 1100, 0.05, 0.12 * v);
@@ -2408,8 +2434,8 @@ function sfx3d(name, vol, listener, x, y, z) {
   const range = name === 'explosion' ? 110 : 42;
   const att = clamp(1 - d / range, 0, 1);
   if (att <= 0.01) return;
-  const pan = clamp(dx / (Math.abs(dz) + 4), -1, 1) * 0.6;
-  sfx(name, vol * att * att, pan);
+  // directioneel: het geluid komt uit de echte richting (links/rechts/voor/achter)
+  sfx(name, vol * att * att, 0, { x, y, z });
 }
 
 // ---- 03_textures.js ----
@@ -4447,15 +4473,24 @@ const CLASSES = {
     spreadHip: 0.032, spreadAds: 0.011, moveSpread: 0.016, airSpread: 0.03, adsFov: 56, speedMul: 0.9,
     range: [34, 80], falloff: 0.68, recoil: 0.58, kick: 1.1, sfx: 'shot_lmg', bulletSpeed: 360, tracer: [0.7, 1.0, 0.6],
     stats: { dmg: 78, rate: 82, range: 80, mob: 34, ctrl: 34 }
+  },
+  knife: {
+    name: 'Knife', weapon: 'Knife', tag: 'MELEE', color: '#c7d0dc',
+    desc: 'Fast and silent up close. No ammo, no reload. Deadly within reach.',
+    dmg: { head: 110, torso: 70, limb: 45 }, interval: 0.42, mag: 1, reserve: 0, reload: 0.01, auto: false, melee: true, reach: 2.3,
+    spreadHip: 0, spreadAds: 0, moveSpread: 0, airSpread: 0, adsFov: 75, speedMul: 1.12,
+    range: [0.5, 2.6], falloff: 1, recoil: 0.08, kick: 0.4, sfx: 'slash', bulletSpeed: 0, tracer: [0, 0, 0],
+    stats: { dmg: 90, rate: 72, range: 8, mob: 100, ctrl: 90 }
   }
 };
-const CLASS_LIST = ['triggerman', 'runner', 'hunter', 'bulwark'];
+const CLASS_LIST = ['triggerman', 'runner', 'hunter', 'bulwark', 'knife'];
 const GUN_ROOT = [0.11, -0.10, -0.17];
 const GUN_INFO = {
   triggerman: { muzzle: [0, 0.045, -0.71], sightY: 0.15, gripR: [0, -0.07, 0.05], gripL: [0, -0.01, -0.35], hip: [0.205, -0.175, -0.60], ads: [0, -0.15, -0.25], flashSize: 0.24 },
   runner: { muzzle: [0, 0.035, -0.41], sightY: 0.135, gripR: [0, -0.065, 0.08], gripL: [0, -0.045, -0.21], hip: [0.20, -0.165, -0.55], ads: [0, -0.135, -0.27], flashSize: 0.21 },
   hunter: { muzzle: [0, 0.04, -0.99], sightY: 0.157, gripR: [0, -0.07, 0.08], gripL: [0, -0.01, -0.36], hip: [0.20, -0.185, -0.64], ads: [0, -0.157, -0.18], scope: true, flashSize: 0.3 },
-  bulwark: { muzzle: [0, 0.045, -0.90], sightY: 0.20, gripR: [0, -0.08, 0.09], gripL: [0, -0.02, -0.36], hip: [0.215, -0.20, -0.62], ads: [0, -0.20, -0.28], flashSize: 0.3 }
+  bulwark: { muzzle: [0, 0.045, -0.90], sightY: 0.20, gripR: [0, -0.08, 0.09], gripL: [0, -0.02, -0.36], hip: [0.215, -0.20, -0.62], ads: [0, -0.20, -0.28], flashSize: 0.3 },
+  knife: { muzzle: [0, 0.0, -0.42], sightY: 0.10, gripR: [0.105, -0.02, 0.012], gripL: [-0.12, -0.075, 0.01], hip: [0.17, -0.10, -0.56], ads: [0.17, -0.10, -0.56], melee: true, flashSize: 0.02 }
 };
 
 function mixHex(a, b, t) {
@@ -4615,6 +4650,36 @@ function addGun(mb, cls, C, bone, O, vm) {
     g(0.0, -0.055, -0.02, 0.056, 0.03, 0.125, ac, 0.3);
     g(0.06, 0.05, 0.08, 0.035, 0.035, 0.07, m2, 0.6);
     g(0.09, 0.055, 0.08, 0.03, 0.03, 0.03, ac, 0.6);
+  } else if (cls === 'knife') {
+    // gevechtsmes zoals in de referentie: donkere rubberen greep, stalen handbeschermer,
+    // breed stalen lemmet met clip-punt, bloedgoot en lichte snijkant.
+    // In de eerste persoon staat het mes 90° op de hand (loodrecht op de onderarm) en wijst naar binnen.
+    const steel = '#8d96a4', steelDark = '#59626f', edgeC = '#d3dae4', gripC = '#181b21';
+    // ook bij andere spelers en in de lobby: mes bijna evenwijdig met het lichaam, punt naar links
+    // eerste persoon: loodrecht op de arm, punt naar binnen/links
+    const bry = vm ? 1.4906 : 1.45, brz = vm ? -0.1813 : -0.30;
+    const cry = Math.cos(bry), sry = Math.sin(bry), crz = Math.cos(brz), srz = Math.sin(brz);
+    const R = (x, y, z) => _rot3(x, y, z, 0, bry, brz, 1, 0, cry, sry, crz, srz);
+    const kb = (x, y, z, w, h, d, col, gl) => { const p = R(x, y, z); g(p[0], p[1], p[2], w, h, d, col, gl, { ry: bry, rz: brz }); };
+    const kbeam = (p0, p1, w, d, col, gl, taper) => {
+      const a = R(p0[0], p0[1], p0[2]), b = R(p1[0], p1[1], p1[2]), hint = R(0, 1, 0);
+      mb.beam([O[0] + a[0], O[1] + a[1], O[2] + a[2]], [O[0] + b[0], O[1] + b[1], O[2] + b[2]], w, d, col, gl, bone, { hint, taper: taper ?? 1 });
+    };
+    // greep met ribbels en pommel
+    kb(0, -0.02, 0.10, 0.04, 0.066, 0.17, gripC, 0.12);
+    for (let i = 0; i < 3; i++) kb(0, -0.035, 0.045 + i * 0.05, 0.046, 0.012, 0.024, '#2a2f38', 0.16);
+    kb(0, -0.018, 0.195, 0.044, 0.05, 0.02, dk, 0.3);
+    // handbeschermer
+    kb(0, -0.004, 0.008, 0.03, 0.12, 0.026, dk, 0.45);
+    // lemmet: breed hoofddeel en clip-punt
+    kbeam([0, -0.004, -0.01], [0, -0.004, -0.30], 0.013, 0.098, steel, 0.85, 0.96);
+    kbeam([0, 0.014, -0.30], [0, -0.008, -0.445], 0.011, 0.062, steel, 0.9, 0.06);
+    // bloedgoot (fuller): dunne donkere streep op beide platte kanten, niet breder dan het lemmet
+    kb(0.0067, 0.012, -0.15, 0.0016, 0.014, 0.20, steelDark, 0.55);
+    kb(-0.0067, 0.012, -0.15, 0.0016, 0.014, 0.20, steelDark, 0.55);
+    // snijkant
+    kbeam([0, -0.0515, -0.02], [0, -0.0515, -0.30], 0.014, 0.007, edgeC, 0.95, 1);
+    kbeam([0, -0.0515, -0.30], [0, -0.008, -0.443], 0.012, 0.006, edgeC, 0.95, 0.2);
   } else {
     // bulwark LMG
     g(0, 0.03, -0.12, 0.09, 0.13, 0.50, m, 0.55);
@@ -4741,15 +4806,12 @@ function buildCharacterGeo(cls, team, accent, variant) {
     mb.box(0.09, 1.65, -0.17, 0.07, 0.04, 0.02, P.stripe, 0.6, B.head);
     mb.box(-0.09, 1.65, -0.17, 0.07, 0.04, 0.02, P.stripe, 0.6, B.head);
   }
-  // armen
+  // armen: simpele blokken (bovenarm, onderarm, hand), de hand in handschoenkleur en wat dikker
   for (const s of [1, -1]) {
     const sh = s > 0 ? B.shR : B.shL, el = s > 0 ? B.elR : B.elL, ha = s > 0 ? B.haR : B.haL;
-    mb.box(s * 0.31, 1.31, 0, 0.115, 0.28, 0.135, P.main, 0.2, sh);
-    mb.box(s * 0.31, 1.25, -0.07, 0.1, 0.1, 0.025, P.dark, 0.25, sh);
-    mb.box(s * 0.31, 1.055, 0, 0.105, 0.26, 0.12, P.dark, 0.22, el);
-    mb.box(s * 0.31, 1.12, 0, 0.115, 0.045, 0.13, P.stripe, 0.3, el);
-    mb.box(s * 0.31, 0.9, -0.01, 0.115, 0.115, 0.125, P.glove, 0.25, ha);
-    mb.box(s * 0.31, 0.93, -0.06, 0.1, 0.04, 0.035, P.dark, 0.3, ha);
+    mb.box(s * 0.31, 1.31, 0, 0.14, 0.28, 0.162, P.main, 0.2, sh);
+    mb.box(s * 0.31, 1.055, 0, 0.13, 0.26, 0.148, P.dark, 0.22, el);
+    mb.box(s * 0.31, 0.9, -0.01, 0.146, 0.13, 0.156, P.glove, 0.25, ha);
   }
   // wapen in aim-bot ruimte; vertices staan in bind-pose-ruimte (aim-bone ligt daar op [0, 1.41, -0.03]), dus origin = bind-aim + GUN_ROOT
   const C = { gunMetal: P.gunMetal, gunMetal2: P.gunMetal2, gunDark: P.gunDark, gunAccent: P.gunAccent, lens: P.lens, sleeve: P.sleeve, glove: P.glove };
@@ -5014,6 +5076,9 @@ function updateActorVisual(ent, dt, isLocal) {
   a.slide = damp(a.slide, ent.slideAmt || 0, 15, dt);
   const grounded = ent.grounded !== false;
   a.air = damp(a.air, (grounded || !alive) ? 0 : 1, 10, dt);
+  if (ent.swingT != null && ent.swingT < SWING_DUR) ent.swingT += dt;
+  const swA = swingAmount(ent);
+  const swChest = -swA * 0.34;
   const sp = Math.hypot(ent.vx || 0, ent.vz || 0);
   a.walk = damp(a.walk, (grounded && alive) ? clamp01(sp / (CFG.runSpeed || 7)) : 0, 11, dt);
   if (grounded && sp > 0.3) a.phase += dt * (4.4 + sp * 1.15) * (1 - a.slide * 0.7);
@@ -5036,11 +5101,12 @@ function updateActorVisual(ent, dt, isLocal) {
   bones.spine.rotation.set(pitch * 0.16 + a.walk * 0.07 - slide * 0.85 - (a.deepCrouch || 0) * 0.5 - reloadTilt * 0.12 - a.flinch * 0.2, -sw * 0.09 * amp, -sw * 0.03 * a.walk + a.flinch * 0.12);
   bones.spine.position.y = 0.14 - slide * 0.35 - (a.deepCrouch || 0) * 0.3;
   bones.chest.position.y = 0.2 - slide * 0.2 - (a.deepCrouch || 0) * 0.15;
-  bones.chest.rotation.set(pitch * 0.30 + a.walk * 0.04 - slide * 0.16 + reloadTilt * 0.1 - a.flinch * 0.16, sw * 0.11 * amp + reloadTilt * 0.2, sw * 0.02 * a.walk);
+  bones.chest.rotation.set(pitch * 0.30 + a.walk * 0.04 - slide * 0.16 + reloadTilt * 0.1 - a.flinch * 0.16, sw * 0.11 * amp + reloadTilt * 0.2 + swChest, sw * 0.02 * a.walk);
   bones.neck.rotation.set(pitch * 0.1, -sw * 0.05 * amp, 0);
   bones.head.rotation.set(pitch * 0.2 - a.walk * 0.03 + slide * 0.15, -sw * 0.06 * amp, 0);
-  bones.aim.position.set(BONE_POS.aim[0], BONE_POS.aim[1], BONE_POS.aim[2]);
-  bones.aim.rotation.set(pitch * 0.54 + reloadTilt * -0.62 - a.fire * 0.09 - slide * 0.12, reloadTilt * 0.34, 0);
+  // mes-zwaai in derde persoon: de arm+mes draaien vanuit de borst
+  bones.aim.position.set(BONE_POS.aim[0] + 0.12 * swA, BONE_POS.aim[1] - 0.04 * swA, BONE_POS.aim[2]);
+  bones.aim.rotation.set(pitch * 0.54 + reloadTilt * -0.62 - a.fire * 0.09 - slide * 0.12 + 0.22 * swA, reloadTilt * 0.34 - 1.05 * swA, 0.35 * swA);
   // benen (doelpose + demping)
   const cb = a.crouch * 2.0;
   let tHipR = sw * amp + cb * 0.9 + 0.05, tHipL = -sw * amp + cb * 0.9 + 0.05;
@@ -5184,32 +5250,48 @@ function buildVMGeo(cls, team, accent, variant) {
   const mb = new MB(false);
   const C = { gunMetal: P.gunMetal, gunMetal2: P.gunMetal2, gunDark: P.gunDark, gunAccent: P.gunAccent, lens: P.lens, sleeve: P.sleeve, glove: P.glove };
   const info = GUN_INFO[cls] || GUN_INFO.triggerman;
-  addGun(mb, cls, C, 0, [0, 0, 0], true);
+  // bij het mes: het mes is een eigen deel, zodat het om de hand kan draaien zonder de arm mee te slepen
+  const knVm = cls === 'knife';
+  const mbL = knVm ? new MB(false) : null;
+  vm.leftGeo = null; vm.knifeGeo = null; vm.armRGeo = null;
+  // de mantel van het mes zit in de vuist: de greep steekt deels in de handschoen
+  if (knVm) { const mbK = new MB(false); addGun(mbK, cls, C, 0, [0.3616, -0.1588, -0.1484], true); vm.knifeGeo = mbK.geometry(); }
+  else addGun(mb, cls, C, 0, [0, 0, 0], true);
   // armen: zelfde opbouw als het karakter (armor bovenarm in teamkleur, donkere mouw, streep, handschoen)
-  const gR = info.gripR, gL = info.gripL;
-  const vmArm = (S, E, hint) => {
-    const L = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-    // bovenarm (armor in teamkleur)
-    mb.beam(S, L(S, E, 0.46), 0.118, 0.136, P.main, 0.22, 0, { hint, taper: 0.92 });
-    // donkere plaat op de bovenarm
-    mb.beam(L(S, E, 0.2), L(S, E, 0.34), 0.072, 0.152, P.dark, 0.24, 0, { hint });
-    // elleboogkap
-    mb.beam(L(S, E, 0.42), L(S, E, 0.53), 0.126, 0.146, P.dark, 0.26, 0, { hint });
+  // bij het mes: greep rechtsonder, linkerhand linksonder (mes ligt horizontaal voor je, punt naar links)
+  const gR = knVm ? [0.130, -0.030, 0.014] : info.gripR, gL = knVm ? [-0.40, -0.02, 0.06] : info.gripL;
+  // armen: simpel — drie blokken (bovenarm, onderarm, hand), de hand in handschoenkleur en wat dikker
+  const vmArm = (S, E, hint, b, kn) => {
+    const t = b || mb;
+    const L = (a, c, u) => [a[0] + (c[0] - a[0]) * u, a[1] + (c[1] - a[1]) * u, a[2] + (c[2] - a[2]) * u];
+    // bovenarm (teamkleur)
+    t.beam(S, L(S, E, 0.5), 0.148, 0.165, P.main, 0.22, 0, { hint, taper: 0.94 });
     // onderarm (donkere mouw)
-    mb.beam(L(S, E, 0.5), L(S, E, 0.9), 0.1, 0.114, P.dark, 0.2, 0, { hint });
-    // streepring op de onderarm
-    mb.beam(L(S, E, 0.62), L(S, E, 0.7), 0.113, 0.128, P.stripe, 0.3, 0, { hint });
-    // manchet
-    mb.beam(L(S, E, 0.87), L(S, E, 0.94), 0.117, 0.128, P.dark, 0.24, 0, { hint });
+    t.beam(L(S, E, 0.5), L(S, E, 0.87), 0.132, 0.145, P.dark, 0.2, 0, { hint });
+    // hand (handschoenkleur), dikker blok
+    t.beam(L(S, E, 0.87), E, 0.142, 0.154, P.glove, 0.25, 0, { hint });
   };
   // rechterarm (van rechtsonder, ruim buiten beeld, naar de greep)
-  vmArm([0.30, -0.86, 0.40], [gR[0] + 0.035, gR[1] - 0.09, gR[2] + 0.11], [0.3, 0, -1]);
-  mb.box(gR[0] + 0.015, gR[1] - 0.075, gR[2] + 0.065, 0.1, 0.108, 0.105, P.glove, 0.25, 0, { rx: -0.25 });
-  mb.box(gR[0] + 0.06, gR[1] - 0.13, gR[2] + 0.1, 0.108, 0.045, 0.11, P.stripe, 0.3, 0, { rx: -0.25 });
-  // linkerarm (van linksonder, ruim buiten beeld, naar de handgreep voor)
-  vmArm([-0.44, -1.00, 0.24], [gL[0] - 0.025, gL[1] - 0.1, gL[2] + 0.07], [-0.4, 0, -1]);
-  mb.box(gL[0] - 0.005, gL[1] - 0.035, gL[2] + 0.01, 0.1, 0.104, 0.115, P.glove, 0.25, 0, { rx: 0.25 });
-  mb.box(gL[0] - 0.005, gL[1] - 0.09, gL[2] + 0.05, 0.108, 0.045, 0.11, P.stripe, 0.3, 0, { rx: 0.25 });
+  const lb = mbL || mb;
+  if (knVm) {
+    // bij het mes: arm is één lang blok, de hand is het gekleurde uiteinde; de hand reikt tot aan de greep.
+    // De rechterarm is een eigen deel zodat de arm zelf kan draaien tijdens de zwaai. Armen steken meer naar voren.
+    // rechterarm: van ver rechtsonder schuin naar voren naar de hand rechts in beeld, hand op het heft
+    const mbR = new MB(false);
+    vmArm([0.64, -0.96, 0.20], [0.44, -0.13, -0.17], [0.35, 0, -1], mbR, true);
+    vm.armRGeo = mbR.geometry();
+    // linkerarm: van linksonder naar voren gestrekt, vuist links in beeld
+    vmArm([-0.86, -0.92, 0.16], [-0.50, -0.17, -0.22], [-0.45, 0, -1], lb, true);
+  } else {
+    vmArm([0.30, -0.86, 0.40], [gR[0] + 0.035, gR[1] - 0.09, gR[2] + 0.11], [0.3, 0, -1]);
+    mb.box(gR[0] + 0.015, gR[1] - 0.075, gR[2] + 0.065, 0.1, 0.108, 0.105, P.glove, 0.25, 0, { rx: -0.25 });
+    mb.box(gR[0] + 0.06, gR[1] - 0.13, gR[2] + 0.1, 0.108, 0.045, 0.11, P.stripe, 0.3, 0, { rx: -0.25 });
+    // linkerarm (van linksonder, ruim buiten beeld, naar de handgreep voor) — zelfde stijl als de andere wapens
+    vmArm([-0.42, -0.86, 0.28], [gL[0] - 0.025, gL[1] - 0.1, gL[2] + 0.07], [-0.4, 0, -1], lb);
+    lb.box(gL[0] - 0.005, gL[1] - 0.035, gL[2] + 0.01, 0.1, 0.104, 0.115, P.glove, 0.25, 0, { rx: 0.25 });
+    lb.box(gL[0] - 0.005, gL[1] - 0.09, gL[2] + 0.05, 0.108, 0.045, 0.11, P.stripe, 0.3, 0, { rx: 0.25 });
+  }
+  if (mbL) vm.leftGeo = mbL.geometry();
   return mb.geometry();
 }
 function ensureVM(cls, team, accent, variant) {
@@ -5218,6 +5300,9 @@ function ensureVM(cls, team, accent, variant) {
   if (vm.root) {
     vmScene.remove(vm.root);
     if (vm.gunMesh) vm.gunMesh.geometry.dispose();
+    if (vm.leftMesh) vm.leftMesh.geometry.dispose();
+    if (vm.knifeMesh) vm.knifeMesh.geometry.dispose();
+    if (vm.armRMesh) vm.armRMesh.geometry.dispose();
     if (vm.mat) vm.mat.dispose();
   }
   vm.key = cls + '|' + team + '|' + accent;
@@ -5230,7 +5315,37 @@ function ensureVM(cls, team, accent, variant) {
   vm.gunMesh = new THREE.Mesh(geo, vm.mat);
   vm.gunMesh.frustumCulled = false;
   vm.gunG.add(vm.gunMesh);
+  vm.pivG = null; vm.knifeMesh = null; vm.armG = null; vm.armRMesh = null;
+  // de arm draait om de schouder; het mes zit vast aan de hand en draait dus niet in de hand
+  const SROT = [0.64, -0.96, 0.20];
+  const piv = [0.07, -0.09, 0.05];
+  if (vm.knifeGeo) {
+    vm.pivG = new THREE.Group();
+    vm.pivG.position.set(piv[0], piv[1], piv[2]);
+    vm.knifeMesh = new THREE.Mesh(vm.knifeGeo, vm.mat);
+    vm.knifeMesh.frustumCulled = false;
+    vm.knifeMesh.position.set(-piv[0], -piv[1], -piv[2]);
+    vm.pivG.add(vm.knifeMesh);
+  }
+  if (vm.armRGeo) {
+    vm.armG = new THREE.Group();
+    vm.armG.position.set(SROT[0], SROT[1], SROT[2]);
+    vm.armRMesh = new THREE.Mesh(vm.armRGeo, vm.mat);
+    vm.armRMesh.frustumCulled = false;
+    vm.armRMesh.position.set(-SROT[0], -SROT[1], -SROT[2]);
+    vm.armG.add(vm.armRMesh);
+    vm.gunG.add(vm.armG);
+    if (vm.pivG) { vm.pivG.position.set(piv[0] - SROT[0], piv[1] - SROT[1], piv[2] - SROT[2]); vm.armG.add(vm.pivG); }
+  } else if (vm.pivG) vm.gunG.add(vm.pivG);
   vm.root.add(vm.gunG);
+  vm.leftG = null; vm.leftMesh = null;
+  if (vm.leftGeo) {
+    vm.leftG = new THREE.Group();
+    vm.leftMesh = new THREE.Mesh(vm.leftGeo, vm.mat);
+    vm.leftMesh.frustumCulled = false;
+    vm.leftG.add(vm.leftMesh);
+    vm.root.add(vm.leftG);
+  }
   const info = GUN_INFO[cls] || GUN_INFO.triggerman;
   vm.flash = makeMuzzleFlash(info.flashSize || 0.24);
   vm.flash.position.set(info.muzzle[0], info.muzzle[1], info.muzzle[2]);
@@ -5249,6 +5364,7 @@ function updateVM(dt, ent) {
   if (!vm.root) return;
   if (ent.alive === false) { vm.root.visible = false; vm.flash.visible = false; return; }
   vm.root.visible = true;
+  if (ent.swingT != null && ent.swingT < SWING_DUR) ent.swingT += dt;
   vm.root.position.copy(camera.position);
   vm.root.quaternion.copy(camera.quaternion);
   const adsT = clamp01(ent.adsAmt || 0);
@@ -5276,8 +5392,30 @@ function updateVM(dt, ent) {
   }
   const sl = ent.slideAmt || 0;
   if (sl > 0.02) { rz += sl * 0.16; gy -= sl * 0.025; }
+  let swRx = 0, swRy = 0, swRz = 0;
+  if (info.melee) {
+    const br = info.baseRot;
+    if (br) { rx += br[0]; ry += br[1]; rz += br[2]; }
+    const a = swingAmount(ent, info.melee ? 1.7 : 1);
+    if (a > 0) {
+      // één zwaai: schone zwaard-haal naar rechts in het beeldvlak. De hand gaat naar
+      // rechts en de punt draait van links via boven naar rechts (geen flip om de as).
+      gx += 0.16 * a; gy += 0.05 * a; gz -= 0.04 * a;
+      swRz = -0.95 * a; swRy = -0.20 * a; swRx = 0.08 * a;
+    }
+  }
   vm.gunG.position.set(gx, gy, gz);
   vm.gunG.rotation.set(rx, ry, rz);
+  // de rechterarm zwaait naar rechts; het mes blijft stil in de hand (geen extra draai)
+  if (vm.armG) vm.armG.rotation.set(swRx, swRy, swRz);
+  if (vm.pivG) vm.pivG.rotation.set(0, 0, 0);
+  if (vm.leftG) {
+    // linkerarm beweegt apart: bij de zwaai naar links, ~3 graden gedraaid
+    const a = info.melee ? swingAmount(ent, 1.7) : 0;
+    vm.leftG.visible = !scoped;
+    vm.leftG.position.set(lerp(info.hip[0], info.ads[0], ads) + bobX - vm.swayX * 0.00055 * swayScale - 0.16 * a, lerp(info.hip[1], info.ads[1], ads) + bobY - vm.swayY * 0.00055 * swayScale - vm.landDip + 0.02 * a, lerp(info.hip[2], info.ads[2], ads));
+    vm.leftG.rotation.set(0, 0.052 * a, 0.05 * a);
+  }
   const fl = ent.flashT || 0;
   if (fl > 0 && !scoped) {
     vm.flash.visible = true;
@@ -5513,7 +5651,7 @@ function updateTracers(dt) {
 function clearTracers() { for (const t of TRACERS) t.active = false; trGeo.setDrawRange(0, 0); trAny = false; trDrawn = false; trPoints.visible = false; }
 
 // ---------- sparks (punten) ----------
-const SPK_MAX = 80;
+const SPK_MAX = 320;
 const spkGeo = new THREE.BufferGeometry();
 const spkPos = new Float32Array(SPK_MAX * 3), spkCol = new Float32Array(SPK_MAX * 3), spkSize = new Float32Array(SPK_MAX), spkAlpha = new Float32Array(SPK_MAX);
 spkGeo.setAttribute('position', new THREE.BufferAttribute(spkPos, 3).setUsage(THREE.DynamicDrawUsage));
@@ -5528,7 +5666,7 @@ varying vec3 vC; varying float vA;
 void main(){
   vec4 mv = viewMatrix * vec4(position, 1.0);
   gl_Position = projectionMatrix * mv;
-  gl_PointSize = clamp(aSize * (420.0 / max(-mv.z, 0.3)), 1.0, 26.0);
+  gl_PointSize = clamp(aSize * (420.0 / max(-mv.z, 0.3)), 1.0, 56.0);
   vC = aColor; vA = aAlpha;
 }`,
   fragmentShader: `
@@ -5568,6 +5706,40 @@ function spawnImpactSparks(x, y, z, nx, ny, nz, color, count = 6, power = 1) {
   // korte flits
   spawnSpark(x + nx * 0.04, y + ny * 0.04, z + nz * 0.04, 0, 0.15, 0, Math.min(1, color[0] * 1.4 + 0.3), Math.min(1, color[1] * 1.3 + 0.2), Math.min(1, color[2] * 1.2 + 0.1), 0.5 * power, 0.055, 0);
 }
+// goedkope punt-collisie tegen de dichtstbijzijnde cellen: vonken en brokstukken stuiteren van muren, vloer en plafond
+function particleCollide(p, rad, rest) {
+  if (p.y < rad) { p.y = rad; if (p.vy < 0) { p.vy = -p.vy * rest; p.vx *= 0.72; p.vz *= 0.72; } }
+  const list = colCellList(p.x, p.z);
+  for (let i = 0; i < list.length; i++) {
+    const c = list[i];
+    if (!c || c.solid === false) continue;
+    const dx = p.x - c.x, dz = p.z - c.z;
+    const lx = c.cos * dx - c.sin * dz, lz = c.sin * dx + c.cos * dz;
+    const ox = c.hx + rad - Math.abs(lx), oz = c.hz + rad - Math.abs(lz);
+    if (ox <= 0 || oz <= 0) continue;
+    const oyU = c.y1 + rad - p.y, oyD = p.y - (c.y0 - rad);
+    if (oyU <= 0 || oyD <= 0) continue;
+    let nx = 0, ny = 0, nz = 0;
+    if (ox <= oz && ox <= oyU && ox <= oyD) {
+      const sg = lx >= 0 ? 1 : -1;
+      nx = c.cos * sg; nz = -c.sin * sg;
+      p.x += nx * ox; p.z += nz * ox;
+    } else if (oz <= oyU && oz <= oyD) {
+      const sg = lz >= 0 ? 1 : -1;
+      nx = c.sin * sg; nz = c.cos * sg;
+      p.x += nx * oz; p.z += nz * oz;
+    } else if (oyU < oyD) {
+      ny = 1; p.y += oyU;
+    } else {
+      ny = -1; p.y -= oyD;
+    }
+    const vn = p.vx * nx + p.vy * ny + p.vz * nz;
+    if (vn < 0) {
+      p.vx -= (1 + rest) * vn * nx; p.vy -= (1 + rest) * vn * ny; p.vz -= (1 + rest) * vn * nz;
+      p.vx *= 0.8; p.vy *= 0.8; p.vz *= 0.8;
+    }
+  }
+}
 function updateSparks(dt) {
   if (!spkAny) {
     if (spkDrawn) {
@@ -5587,7 +5759,8 @@ function updateSparks(dt) {
     if (s.t >= s.life) { s.active = false; continue; }
     s.vy -= s.grav * dt;
     s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt;
-    if (s.y < 0.02) { s.y = 0.02; s.vy *= -0.35; s.vx *= 0.6; s.vz *= 0.6; }
+    if (s.vx * s.vx + s.vy * s.vy + s.vz * s.vz > 0.02) particleCollide(s, 0.02, 0.4);
+    else if (s.y < 0.02) { s.y = 0.02; s.vy = 0; }
     const k = 1 - s.t / s.life;
     spkPos[i * 3] = s.x; spkPos[i * 3 + 1] = s.y; spkPos[i * 3 + 2] = s.z;
     spkCol[i * 3] = s.r; spkCol[i * 3 + 1] = s.g; spkCol[i * 3 + 2] = s.b;
@@ -5603,213 +5776,161 @@ function updateSparks(dt) {
 }
 function clearSparks() { for (const s of SPARKS) s.active = false; spkPos.fill(0); spkSize.fill(0); spkAlpha.fill(0); spkGeo.attributes.aSize.needsUpdate = true; spkGeo.attributes.aAlpha.needsUpdate = true; spkAny = false; spkDrawn = false; spkPoints.visible = false; }
 
-// ---------- rook (zachte grijze billboards voor explosies) ----------
-const SMK_MAX = 120;
+// ---------- rook: een paar kleine opstijgende blobs met collisie ----------
+const SMK_MAX = 48;
 const smkGeo = new THREE.BufferGeometry();
-const smkPos = new Float32Array(SMK_MAX * 3), smkCol = new Float32Array(SMK_MAX * 3), smkSize = new Float32Array(SMK_MAX), smkAlpha = new Float32Array(SMK_MAX), smkCeil = new Float32Array(SMK_MAX);
+const smkPos = new Float32Array(SMK_MAX * 3), smkSize = new Float32Array(SMK_MAX), smkAlpha = new Float32Array(SMK_MAX);
 smkGeo.setAttribute('position', new THREE.BufferAttribute(smkPos, 3).setUsage(THREE.DynamicDrawUsage));
-smkGeo.setAttribute('aColor', new THREE.BufferAttribute(smkCol, 3).setUsage(THREE.DynamicDrawUsage));
 smkGeo.setAttribute('aSize', new THREE.BufferAttribute(smkSize, 1).setUsage(THREE.DynamicDrawUsage));
 smkGeo.setAttribute('aAlpha', new THREE.BufferAttribute(smkAlpha, 1).setUsage(THREE.DynamicDrawUsage));
-smkGeo.setAttribute('aCeil', new THREE.BufferAttribute(smkCeil, 1).setUsage(THREE.DynamicDrawUsage));
 const smkMat = new THREE.ShaderMaterial({
   transparent: true, depthWrite: false, blending: THREE.NormalBlending,
-  uniforms: { uFocal: { value: 1.0 }, uRightY: { value: 0.0 }, uUpY: { value: 1.0 } },
   vertexShader: `
-attribute vec3 aColor; attribute float aSize; attribute float aAlpha; attribute float aCeil;
-varying vec3 vC; varying float vA; varying float vWorldY; varying float vDepth; varying float vPx; varying float vCeil;
+attribute float aSize; attribute float aAlpha;
+varying float vA;
 void main(){
   vec4 mv = viewMatrix * vec4(position, 1.0);
   gl_Position = projectionMatrix * mv;
-  gl_PointSize = clamp(aSize * (420.0 / max(-mv.z, 0.3)), 2.0, 300.0);
-  vC = aColor; vA = aAlpha; vWorldY = position.y; vDepth = max(-mv.z, 0.3); vPx = gl_PointSize; vCeil = aCeil;
+  gl_PointSize = clamp(aSize * (420.0 / max(-mv.z, 0.3)), 2.0, 96.0);
+  vA = aAlpha;
 }`,
   fragmentShader: `
 precision mediump float;
-varying vec3 vC; varying float vA; varying float vWorldY; varying float vDepth; varying float vPx; varying float vCeil;
-uniform float uFocal; uniform float uRightY; uniform float uUpY;
+varying float vA;
 void main(){
   float d = length(gl_PointCoord - vec2(0.5)) * 2.0;
   float a = smoothstep(1.0, 0.15, d);
-  if (a * vA <= 0.004) discard;
-  if (vCeil < 1e8) {
-    float px = (gl_PointCoord.x - 0.5) * vPx;
-    float py = (gl_PointCoord.y - 0.5) * vPx;
-    float w = vDepth / max(uFocal, 1.0);
-    float fragY = vWorldY + (px * w * uRightY) + (py * w * uUpY);
-    if (fragY > vCeil) discard;
-  }
-  gl_FragColor = vec4(vC, a * vA);
+  if (a * vA <= 0.002) discard;
+  gl_FragColor = vec4(vec3(0.30, 0.29, 0.28), a * vA);
 }`
 });
 const smkPoints = new THREE.Points(smkGeo, smkMat);
-smkPoints.frustumCulled = false; smkPoints.renderOrder = 5;
+smkPoints.frustumCulled = false; smkPoints.renderOrder = 3;
 fxGroup.add(smkPoints);
-const SMOKES = [];
+const SMOKE = [];
 let smkPtr = 0, smkAny = false, smkDrawn = false;
 smkPoints.visible = false;
-smkMat.depthTest = !settings.volumetricSmoke; smkMat.needsUpdate = true;
-function spawnSmoke(x, y, z, vx, vy, vz, size, life, alpha, tone, lim) {
+function spawnSmoke(x, y, z, vx, vy, vz, size, life) {
   let s;
-  if (SMOKES.length < SMK_MAX) { s = {}; SMOKES.push(s); }
-  else { smkPtr = (smkPtr + 1) % SMK_MAX; s = SMOKES[smkPtr]; }
+  if (SMOKE.length < SMK_MAX) { s = {}; SMOKE.push(s); }
+  else { smkPtr = (smkPtr + 1) % SMK_MAX; s = SMOKE[smkPtr]; }
   s.x = x; s.y = y; s.z = z; s.vx = vx; s.vy = vy; s.vz = vz;
-  s.s0 = size; s.life = life; s.t = 0; s.a = alpha; s.tone = tone; s.active = true; s.lim = lim || null; s.ceil = (lim && lim.ceil) ? lim.ceil : 1e9;
+  s.size = size; s.life = life; s.t = 0; s.active = true;
   smkAny = true; smkPoints.visible = true;
 }
-function spawnSmokeBurst(x, y, z) {
-  const gy = Math.max(0.1, y);
-  // ruimte checken: plafond dichtbij = kamer -> dikke wolk die de hele ruimte vult;
-  // open lucht -> kleine atoombom: paddestoelwolk die omhoog gaat.
-  const up = rayWorld(x, gy + 0.7, z, 0, 1, 0, 40, null, 0, null, true, true);
-  if (up < 10) {
-    // kamer/grot: grote wolken die de ruimte vullen, botsen tegen muren en vervormen;
-    // geen radiale muurgrens, zodat rook ook door openingen naar buiten kan.
-    const lim = { ox: x, oz: z, ceil: gy + 0.7 + up - 0.4, dirs: null };
-    // grote epische wolken (dicht, tegen plafond maar niet erover), snel naar buiten via openingen
-    for (let i = 0; i < 22; i++) {
-      const a = Math.random() * TAU, sp = 2.2 + Math.random() * 3.8, r = Math.random() * 1.2;
-      spawnSmoke(x + Math.cos(a) * r, gy + 0.15 + Math.random() * 0.45, z + Math.sin(a) * r,
-        Math.cos(a) * sp, 0.05 + Math.random() * 0.3, Math.sin(a) * sp,
-        11 + Math.random() * 6, 9 + Math.random() * 4, 0.92 + Math.random() * 0.08, 0.05 + Math.random() * 0.08, lim);
-    }
-    // donkere kern vlak bij de explosie
-    for (let i = 0; i < 11; i++) {
-      const a = Math.random() * TAU, r = Math.random() * 0.7;
-      spawnSmoke(x + Math.cos(a) * r, gy + 0.1 + Math.random() * 0.3, z + Math.sin(a) * r,
-        Math.cos(a) * (0.8 + Math.random() * 1.2), 0.1 + Math.random() * 0.35, Math.sin(a) * (0.8 + Math.random() * 1.2),
-        13 + Math.random() * 5, 10 + Math.random() * 4, 0.97 + Math.random() * 0.03, 0.03 + Math.random() * 0.05, lim);
-    }
-    return;
-  }
-  // open lucht: paddestoelwolk met steel (snel stijgend), hoed (breed uitwaaierend bovenin), donkere kern,
-  // lichte buitenwolk en een lage stofring over de grond.
-  // steel
-  for (let i = 0; i < 22; i++) {
-    const a = Math.random() * TAU, r = Math.random() * 0.5;
-    spawnSmoke(x + Math.cos(a) * r, gy + Math.random() * 0.6, z + Math.sin(a) * r,
-      Math.cos(a) * (0.3 + Math.random() * 0.7), 4.0 + Math.random() * 3.0, Math.sin(a) * (0.3 + Math.random() * 0.7),
-      0.62 + Math.random() * 0.5, 2.6 + Math.random() * 1.6, 0.72 + Math.random() * 0.24, 0.22 + Math.random() * 0.2);
-  }
-  // hoed
-  for (let i = 0; i < 44; i++) {
-    const a = Math.random() * TAU, r = 0.2 + Math.random() * 0.8;
-    const rf = 1.6 + Math.random() * 2.2;
-    spawnSmoke(x + Math.cos(a) * r, gy + 0.9 + Math.random() * 1.3, z + Math.sin(a) * r,
-      Math.cos(a) * rf, 1.6 + Math.random() * 2.0, Math.sin(a) * rf,
-      0.95 + Math.random() * 0.95, 2.4 + Math.random() * 2.0, 0.66 + Math.random() * 0.28, 0.3 + Math.random() * 0.3);
-  }
-  // donkere kern
-  for (let i = 0; i < 15; i++) {
-    const a = Math.random() * TAU, r = Math.random() * 0.6;
-    spawnSmoke(x + Math.cos(a) * r, gy + 0.2 + Math.random() * 0.6, z + Math.sin(a) * r,
-      Math.cos(a) * (0.5 + Math.random() * 0.9), 1.2 + Math.random() * 1.4, Math.sin(a) * (0.5 + Math.random() * 0.9),
-      1.0 + Math.random() * 0.6, 2.8 + Math.random() * 1.8, 0.7 + Math.random() * 0.25, 0.1 + Math.random() * 0.1);
-  }
-  // stofring over de grond
-  for (let i = 0; i < 22; i++) {
-    const a = (i / 14) * TAU + Math.random() * 0.4;
-    spawnSmoke(x + Math.cos(a) * 0.4, Math.max(0.2, gy - 0.05), z + Math.sin(a) * 0.4,
-      Math.cos(a) * (3.0 + Math.random() * 2.4), 0.12 + Math.random() * 0.3, Math.sin(a) * (3.0 + Math.random() * 2.4),
-      0.7 + Math.random() * 0.5, 1.4 + Math.random() * 1.0, 0.45 + Math.random() * 0.2, 0.42 + Math.random() * 0.2);
+function spawnSmokeBurst(x, y, z, count = 8, spread = 1) {
+  for (let i = 0; i < count; i++) {
+    const a = Math.random() * TAU, r = Math.random() * 0.6 * spread;
+    spawnSmoke(x + Math.cos(a) * r, Math.max(0.1, y + 0.2 + Math.random() * 0.7 * spread), z + Math.sin(a) * r,
+      Math.cos(a) * (0.2 + Math.random() * 0.6) * spread, 0.7 + Math.random() * 1.0, Math.sin(a) * (0.2 + Math.random() * 0.6) * spread,
+      0.14 + Math.random() * 0.2, 1.1 + Math.random() * 1.3);
   }
 }
 function updateSmoke(dt) {
   if (!smkAny) {
-    if (smkDrawn) { smkGeo.setDrawRange(0, 0); smkDrawn = false; smkPoints.visible = false;
-smkMat.depthTest = !settings.volumetricSmoke; smkMat.needsUpdate = true; }
+    if (smkDrawn) {
+      smkPos.fill(0); smkSize.fill(0); smkAlpha.fill(0);
+      smkGeo.attributes.position.needsUpdate = true; smkGeo.attributes.aSize.needsUpdate = true; smkGeo.attributes.aAlpha.needsUpdate = true;
+      smkDrawn = false; smkPoints.visible = false;
+    }
     return;
   }
-  let n = 0; smkAny = false;
-  for (let i = 0; i < SMOKES.length; i++) {
-    const s = SMOKES[i];
+  smkPos.fill(0); smkSize.fill(0); smkAlpha.fill(0);
+  smkAny = false;
+  const drag = Math.exp(-1.1 * dt);
+  for (let i = 0; i < SMOKE.length; i++) {
+    const s = SMOKE[i];
     if (!s.active) continue;
     s.t += dt;
     if (s.t >= s.life) { s.active = false; continue; }
+    s.vy += 0.55 * dt; // rook stijgt langzaam op
+    s.vx *= drag; s.vz *= drag;
+    s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt;
+    particleCollide(s, s.size * 0.5, 0.05);
     const k = s.t / s.life;
-    const lm = s.lim;
-    // sub-stepping zodat rook niet door dunne muren/vloeren tunnelt
-    const _spd = Math.abs(s.vx) + Math.abs(s.vz) + Math.abs(s.vy) * 0.5;
-    const _nSteps = Math.max(1, Math.min(6, Math.ceil((_spd * dt) / 0.025)));
-    const _h = dt / _nSteps;
-    for (let _st = 0; _st < _nSteps; _st++) {
-      const drag = Math.exp(-(lm ? 0.55 : 1.1) * _h);
-      s.vx *= drag; s.vz *= drag; s.vy = s.vy * drag + (lm ? 0.12 : 0.55) * _h;
-      s.x += s.vx * _h; s.y += s.vy * _h; s.z += s.vz * _h;
-      if (s.y < 0.15) { s.y = 0.15; if (s.vy < 0) s.vy = -s.vy * 0.2; }
-      // rook niet door muren/vloeren/obstakels: houd partikels uit colliders (ook dunne vloeren)
-      const _cl = colCellList(s.x, s.z);
-      for (let _ci = 0; _ci < _cl.length; _ci++) {
-        const _c = _cl[_ci];
-        if (!_c || _c.solid === false) continue;
-        const _ddx = s.x - _c.x, _ddz = s.z - _c.z;
-        const _lx = _c.cos * _ddx - _c.sin * _ddz, _lz = _c.sin * _ddx + _c.cos * _ddz;
-        if (Math.abs(_lx) >= _c.hx || Math.abs(_lz) >= _c.hz) continue;
-        if (s.y < _c.y0 - 0.05 || s.y > _c.y1 + 0.05) continue;
-        const _px = _c.hx - Math.abs(_lx), _pz = _c.hz - Math.abs(_lz);
-        const _pyUp = _c.y1 - s.y, _pyDown = s.y - _c.y0;
-        const _py = Math.min(_pyUp, _pyDown);
-        if (_px <= _pz && _px <= _py) {
-          const _sgn = _lx >= 0 ? 1 : -1;
-          s.x += _c.cos * _sgn * (_px + 0.02);
-          s.z += -_c.sin * _sgn * (_px + 0.02);
-          s.vx *= 0.3;
-          s.s0 *= 0.96;
-        } else if (_pz <= _py) {
-          const _sgn = _lz >= 0 ? 1 : -1;
-          s.x += _c.sin * _sgn * (_pz + 0.02);
-          s.z += _c.cos * _sgn * (_pz + 0.02);
-          s.vz *= 0.3;
-          s.s0 *= 0.96;
-        } else {
-          if (_pyUp < _pyDown) { s.y = _c.y1 + 0.02; if (s.vy < 0) s.vy = 0; }
-          else { s.y = _c.y0 - 0.02; if (s.vy > 0) s.vy = 0; }
-          s.vy *= 0.3;
-          s.s0 *= 0.96;
-        }
-      }
-      // vloeren die toch doorgelaten zijn: zet deeltje boven de hoogste vloer onder het deeltje
-      const _sup = supportAt(s.x, s.z, s.y + 1.5);
-      if (_sup > s.y) { s.y = _sup + 0.02; if (s.vy < 0) s.vy = 0; }
-      if (lm) {
-        if (s.y > lm.ceil - 0.5) { s.y = lm.ceil - 0.5; if (s.vy > 0) s.vy = 0; }
-        if (lm.dirs) {
-          const dx = s.x - lm.ox, dz = s.z - lm.oz;
-          const di = Math.round(((Math.atan2(dz, dx) + TAU) % TAU) / TAU * 24) % 24;
-          const mr = lm.dirs[di] - 0.35;
-          if (mr > 0.2) {
-            const d = Math.sqrt(dx * dx + dz * dz);
-            if (d > mr) { const kk = mr / d; s.x = lm.ox + dx * kk; s.z = lm.oz + dz * kk; s.vx *= 0.25; s.vz *= 0.25; }
-          }
-        }
-      }
-    }
-    const o = n * 3, c = s.tone;
-    smkPos[o] = s.x; smkPos[o + 1] = s.y; smkPos[o + 2] = s.z;
-    smkCol[o] = c; smkCol[o + 1] = c * 0.98; smkCol[o + 2] = c * 0.95;
-    smkSize[n] = s.s0 * (1.0 + 3.1 * k);
-    smkAlpha[n] = s.a * Math.min(1, s.t / 0.12) * (1 - k) * (1 - k * 0.25);
-    smkCeil[n] = s.ceil;
-    n++; smkAny = true;
+    smkPos[i * 3] = s.x; smkPos[i * 3 + 1] = s.y; smkPos[i * 3 + 2] = s.z;
+    smkSize[i] = s.size * (0.7 + k * 1.9);
+    smkAlpha[i] = Math.pow(1 - k, 1.4) * 0.5;
+    smkAny = true;
   }
-  camera.updateMatrixWorld();
-  const _focalPx = (VH / 2) / Math.tan((camera.fov * Math.PI) / 360);
-  smkMat.uniforms.uFocal.value = Math.max(1, _focalPx);
-  const _cm = camera.matrixWorld.elements;
-  smkMat.uniforms.uRightY.value = _cm[1];
-  smkMat.uniforms.uUpY.value = _cm[5];
-  smkGeo.setDrawRange(0, n);
   smkGeo.attributes.position.needsUpdate = true;
-  smkGeo.attributes.aColor.needsUpdate = true;
   smkGeo.attributes.aSize.needsUpdate = true;
   smkGeo.attributes.aAlpha.needsUpdate = true;
-  smkGeo.attributes.aCeil.needsUpdate = true;
   smkDrawn = true;
-  if (!n) smkPoints.visible = false;
-smkMat.depthTest = !settings.volumetricSmoke; smkMat.needsUpdate = true;
 }
-function clearSmoke() { for (const s of SMOKES) s.active = false; smkGeo.setDrawRange(0, 0); smkAny = false; smkDrawn = false; smkPoints.visible = false;
-smkMat.depthTest = !settings.volumetricSmoke; smkMat.needsUpdate = true; }
+function clearSmoke() { for (const s of SMOKE) s.active = false; smkPos.fill(0); smkSize.fill(0); smkAlpha.fill(0); smkGeo.attributes.position.needsUpdate = true; smkGeo.attributes.aSize.needsUpdate = true; smkGeo.attributes.aAlpha.needsUpdate = true; smkAny = false; smkDrawn = false; smkPoints.visible = false; }
+
+// ---------- brokstukken van explosies: een instanced mesh, eigen simpele collisie ----------
+const DEB_MAX = 32;
+const debGeo = new THREE.BoxGeometry(1, 1, 1);
+const debMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+const debMesh = new THREE.InstancedMesh(debGeo, debMat, DEB_MAX);
+debMesh.frustumCulled = false; debMesh.renderOrder = 3; debMesh.visible = false;
+debMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+fxGroup.add(debMesh);
+const DEBRIS = [];
+let debPtr = 0, debAny = false;
+const _debM = new THREE.Matrix4(), _debQ = new THREE.Quaternion(), _debE = new THREE.Euler(), _debP = new THREE.Vector3(), _debS = new THREE.Vector3(), _debCol = new THREE.Color();
+for (let i = 0; i < DEB_MAX; i++) { _debM.makeScale(0, 0, 0); debMesh.setMatrixAt(i, _debM); }
+debMesh.instanceMatrix.needsUpdate = true;
+function spawnDebris(x, y, z, vx, vy, vz, size, life, tone) {
+  let d;
+  if (DEBRIS.length < DEB_MAX) { d = { idx: DEBRIS.length }; DEBRIS.push(d); }
+  else { debPtr = (debPtr + 1) % DEB_MAX; d = DEBRIS[debPtr]; }
+  d.x = x; d.y = y; d.z = z; d.vx = vx; d.vy = vy; d.vz = vz;
+  d.rx = Math.random() * TAU; d.ry = Math.random() * TAU; d.rz = Math.random() * TAU;
+  d.sx = (Math.random() - 0.5) * 18; d.sy = (Math.random() - 0.5) * 18; d.sz = (Math.random() - 0.5) * 18;
+  d.size = size; d.life = life; d.t = 0; d.tone = tone; d.active = true;
+  _debCol.setRGB(tone, tone * 0.86, tone * 0.72);
+  debMesh.setColorAt(d.idx, _debCol);
+  if (debMesh.instanceColor) debMesh.instanceColor.needsUpdate = true;
+  debAny = true; debMesh.visible = true;
+}
+function spawnDebrisBurst(x, y, z, count = 14) {
+  for (let i = 0; i < count; i++) {
+    const u = Math.random() * 2 - 1, a = Math.random() * TAU, r = Math.sqrt(Math.max(0, 1 - u * u));
+    const dx = r * Math.cos(a), dy = u, dz = r * Math.sin(a);
+    const sp = 5 + Math.random() * 9;
+    spawnDebris(x + dx * 0.15, Math.max(0.12, y + dy * 0.15 + 0.15), z + dz * 0.15,
+      dx * sp, Math.max(0, dy) * sp * 0.75 + 2.0 + Math.random() * 2.5, dz * sp,
+      0.035 + Math.random() * 0.07, 1.4 + Math.random() * 1.6, 0.22 + Math.random() * 0.35);
+  }
+}
+function updateDebris(dt) {
+  if (!debAny) return;
+  let any = false;
+  for (let i = 0; i < DEBRIS.length; i++) {
+    const d = DEBRIS[i];
+    if (!d.active) continue;
+    d.t += dt;
+    if (d.t >= d.life) { d.active = false; _debM.makeScale(0, 0, 0); debMesh.setMatrixAt(d.idx, _debM); continue; }
+    any = true;
+    d.vy -= 20 * dt;
+    d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt;
+    particleCollide(d, d.size * 0.55, 0.35);
+    d.rx += d.sx * dt; d.ry += d.sy * dt; d.rz += d.sz * dt;
+    const k = d.t / d.life;
+    const sc = d.size * (k > 0.8 ? Math.max(0.05, 1 - (k - 0.8) / 0.2) : 1);
+    _debP.set(d.x, d.y, d.z);
+    _debE.set(d.rx, d.ry, d.rz);
+    _debQ.setFromEuler(_debE);
+    _debS.set(sc, sc * 0.7, sc * 0.5);
+    _debM.compose(_debP, _debQ, _debS);
+    debMesh.setMatrixAt(d.idx, _debM);
+  }
+  if (!any) {
+    for (let i = 0; i < DEB_MAX; i++) { _debM.makeScale(0, 0, 0); debMesh.setMatrixAt(i, _debM); }
+    debMesh.visible = false;
+  }
+  debAny = any;
+  debMesh.instanceMatrix.needsUpdate = true;
+}
+function clearDebris() {
+  for (const d of DEBRIS) d.active = false;
+  for (let i = 0; i < DEB_MAX; i++) { _debM.makeScale(0, 0, 0); debMesh.setMatrixAt(i, _debM); }
+  debMesh.instanceMatrix.needsUpdate = true;
+  debAny = false; debMesh.visible = false;
+}
 
 // ---------- inslagmarkeringen ----------
 const MARK_MAX = 48;
@@ -6010,12 +6131,13 @@ function updateEffects(dt) {
   updateTracers(dt);
   updateSparks(dt);
   updateSmoke(dt);
+  updateDebris(dt);
   U.uFlash.value = damp(U.uFlash.value, 0, 26, dt);
   if (U.uFlash.value < 0.002) U.uFlash.value = 0;
   if (zoneViz.group.visible) zoneViz.t += dt;
 }
 function clearEffects() {
-  clearTracers(); clearSparks(); clearSmoke(); clearMarks(); clearGrenades();
+  clearTracers(); clearSparks(); clearSmoke(); clearDebris(); clearMarks(); clearGrenades();
   zoneViz.group.visible = false; zoneViz.active = false;
   tagEnabled = false; clearFx();
   U.uFlash.value = 0;
@@ -6032,7 +6154,7 @@ function triggerFlash(x, y, z, strength = 1) {
 // ============================================================
 const MODE_NAMES = { ffa: 'FREE FOR ALL', tdm: 'TEAM DEATHMATCH', koth: 'KING OF THE HILL' };
 const MODE_SHORT = { ffa: 'FFA', tdm: 'TDM', koth: 'KOTH' };
-const BOT_PREF_RANGE = { triggerman: 13, runner: 7, hunter: 24, bulwark: 15 };
+const BOT_PREF_RANGE = { triggerman: 13, runner: 7, hunter: 24, bulwark: 15, knife: 1.8 };
 const REGEN_DELAY = 5, REGEN_RATE = 5;
 
 let match = null;
@@ -6200,7 +6322,7 @@ function respawnEntity(ent, initial = false) {
   ent.firePrev = false; ent.reloadPrev = false; ent.slidePrev = false; ent.jumpPrev = false; ent.bloom = 0;
   ent.flashT = 0; ent.actorHitFx = 0; ent.respawnT = 0; ent.deadBy = ''; ent.deadByWeapon = ''; ent.deadZone = '';
   ent.cmd.mx = 0; ent.cmd.mz = 0; ent.cmd.jump = false; ent.cmd.slide = false; ent.cmd.ads = false; ent.cmd.fire = false; ent.cmd.fireLatched = false; ent.cmd.reload = false; ent.cmd.crouch = false;
-  ent.stepAcc = 0; ent.tagT = 0;
+  ent.stepAcc = 0; ent.tagT = 0; ent.swingT = 9;
   if (ent.actor) { ent.actor.snap = true; ent.actor.deadT = 0; ent.actor.fire = 0; ent.actor.group.visible = true; }
   if (ent.ai) {
     ent.ai.target = null; ent.ai.targetVis = false; ent.ai.path = null; ent.ai.pathI = 0; ent.ai.repathT = 0;
@@ -6376,9 +6498,23 @@ function stepPhysics(ent, dt) {
 function startReload(ent) {
   if (!ent.alive || ent.reloading) return;
   const C = CLASSES[ent.cls] || CLASSES.triggerman;
+  if (C.melee) return;
   if (ent.mag >= C.mag || ent.reserve <= 0) return;
   ent.reloading = true; ent.reloadT = 0; ent.reloadAmt = 0;
   if (ent.isLocal) sfx('reload', 0.55); else sfx3d('reload', 0.5, listenerPos(), ent.x, ent.y + 1.2, ent.z);
+}
+
+// ---------- mes: 3 zwaaianimaties, gedeeld door eerste persoon, derde persoon en netwerk ----------
+const SWING_DUR = 0.42;
+function startSwing(ent) {
+  ent.swingKind = 0;
+  ent.swingT = 0;
+}
+// 0 → 1 snel (de slag), daarna 1 → 0 rustig terug
+function swingAmount(ent, spd) {
+  if (ent.swingT == null || ent.swingT >= SWING_DUR) return 0;
+  const p = clamp01((ent.swingT * (spd || 1)) / SWING_DUR);
+  return p < 0.5 ? 1 - Math.pow(1 - p * 2, 3) : Math.pow(1 - (p - 0.5) * 2, 2);
 }
 
 function updateWeapon(ent, dt) {
@@ -6409,6 +6545,18 @@ function updateWeapon(ent, dt) {
   ent.firePrev = !!cmd.fire;
   cmd.fireLatched = false;
   if (!ent.alive || ent.reloading || ent.fireCd > 0) return;
+  if (C.melee) {
+    if (!edge) return;
+    ent.fireCd = C.interval;
+    ent.shots++;
+    ent.bloom = 0;
+    meleeAttack(ent, C, { apply: !(simRole === 'client' && ent.isLocal) });
+    if (simRole === 'client' && ent.isLocal && typeof netSendShot === 'function') {
+      const sy = Math.sin(ent.yaw), cy = Math.cos(ent.yaw), sp = Math.sin(ent.pitch), cp = Math.cos(ent.pitch);
+      netSendShot(ent.x, ent.y + ent.eyeH + ent.stepOff, ent.z, -sy * cp, sp, -cy * cp, (ent.swingKind | 0) + 1);
+    }
+    return;
+  }
   if (!(C.auto ? !!cmd.fire : edge)) return;
   if (ent.mag <= 0) {
     if (ent.reserve > 0) startReload(ent);
@@ -6420,6 +6568,51 @@ function updateWeapon(ent, dt) {
   ent.shots++;
   fireWeapon(ent, C);
   if (ent.mag <= 0 && ent.reserve > 0) startReload(ent);
+}
+
+function meleeAttack(ent, C, opts = {}) {
+  const apply = opts.apply !== false;
+  startSwing(ent, opts.kind);
+  const reach = C.reach || 2.3;
+  const yaw = ent.yaw, pitch = ent.pitch;
+  const sy = Math.sin(yaw), cy = Math.cos(yaw), sp = Math.sin(pitch), cp = Math.cos(pitch);
+  const fx = -sy * cp, fy = sp, fz = -cy * cp;
+  const ox = ent.x, oy = ent.y + (ent.isLocal ? (ent.eyeH + ent.stepOff) : (ent.h * 0.9)), oz = ent.z;
+  const tW = rayWorld(ox, oy, oz, fx, fy, fz, reach, HIT_NORMAL, 0, null, false, true);
+  const wallT = Number.isFinite(tW) ? tW : reach;
+  let target = null, zone = 'torso', best = wallT, hx = 0, hy = 0, hz = 0;
+  for (const e of entities) {
+    if (e === ent || !e.alive || isFriendly(ent, e)) continue;
+    const dx = e.x - ox, dz = e.z - oz;
+    const fdist = dx * fx + dz * fz;
+    if (fdist < -0.2 || fdist > reach + 0.35) continue;
+    const px = ox + fx * fdist, pz = oz + fz * fdist;
+    const ex = px - e.x, ez = pz - e.z;
+    const rad = 0.42 + (e.slideAmt > 0.5 ? -0.05 : 0);
+    if (ex * ex + ez * ez > rad * rad) continue;
+    const aimY = oy + fy * (fdist / Math.max(0.25, cp));
+    if (aimY < e.y - 0.25 || aimY > e.y + e.h + 0.25) continue;
+    const t = Math.max(0.05, fdist);
+    if (t >= best) continue;
+    best = t; target = e; hx = px; hy = clamp(aimY, e.y + 0.1, e.y + e.h); hz = pz;
+    zone = hy >= e.y + e.h - 0.34 ? 'head' : (hy >= e.y + e.h * 0.44 ? 'torso' : 'limb');
+  }
+  let dmg = 0, killed = false;
+  if (target) {
+    dmg = C.dmg[zone] ?? C.dmg.torso;
+    if (ent.isBot) dmg *= 0.72;
+    const col = zone === 'head' ? [1.0, 0.84, 0.38] : [1.0, 0.42, 0.3];
+    spawnImpactSparks(hx, hy, hz, -fx, -fy, -fz, col, zone === 'head' ? 8 : 5, 1.0);
+    if (apply) killed = applyDamage(target, dmg, ent, zone, hx, hy, hz, fx, fy, fz, C.weapon);
+  } else if (wallT < reach) {
+    hx = ox + fx * wallT; hy = oy + fy * wallT; hz = oz + fz * wallT;
+    spawnImpactSparks(hx, hy, hz, HIT_NORMAL.x, HIT_NORMAL.y, HIT_NORMAL.z, [0.9, 0.9, 1.0], 4, 0.7);
+  }
+  if (ent.isLocal) { vmOnFire(); vmAddSway((Math.random() - 0.5) * 10, 2); sfx('slash', 0.7); }
+  else sfx3d('slash', 0.55, listenerPos(), ent.x, ent.y + 1.3, ent.z);
+  const res = { target, zone, dmg, killed, hx, hy, hz, t: best, nx: -fx, ny: -fy, nz: -fz, hitWorld: false, swing: C.melee ? (ent.swingKind | 0) : -1 };
+  if (simRole === 'host' && typeof netOnShot === 'function') netOnShot(ent, ox, oy, oz, res);
+  return res;
 }
 
 function fireWeapon(ent, C) {
@@ -6463,7 +6656,7 @@ function fireWeapon(ent, C) {
 
 // ---------- granaat ----------
 // Gooien: G. De granaat vliegt met zwaartekracht en stuitert tegen de wereld.
-// Na de lont (GREN_FUSE s) ontploft hij met vuur, rook en schade in een straal.
+// Na de lont (GREN_FUSE s) ontploft hij met vuur, vonken, brokstukken en schade in een straal.
 // Solo/host simuleert de granaat; clients sturen de worp naar de host (OP.GREN) en
 // krijgen de explosie terug als event (EV.GRENX).
 const GRENADES = [];
@@ -6614,11 +6807,10 @@ function updateGrenades(dt) {
     }
     g.rx += g.sx * dt; g.ry += g.sy * dt; g.rz += g.sz * dt;
     syncGrenadeVisual(g);
-    // lontspoor: klein rookspoor met af en toe een vonkje, zodat je de granaat goed volgt
+    // lontspoor: af en toe een vonkje, zodat je de granaat goed volgt
     g.trailT = (g.trailT || 0) - dt;
     if (g.trailT <= 0) {
       g.trailT = 0.045;
-      spawnSmoke(g.x, g.y, g.z, 0, 0.18, 0, 0.16, 0.5, 0.42, 0.55);
       if (Math.random() < 0.45) spawnSpark(g.x, g.y + 0.05, g.z, (Math.random() - 0.5) * 0.7, 0.3 + Math.random() * 0.6, (Math.random() - 0.5) * 0.7, 1.0, 0.7, 0.3, 0.18, 0.12, 0);
     }
     if (g.y < MAP_MIN_Y - VOID_DEPTH - 4) { GRENADES.splice(i, 1); dropGrenade(g); }
@@ -6626,45 +6818,52 @@ function updateGrenades(dt) {
 }
 function grenadeExplosionFx(x, y, z, remote) {
   const cx = x, cy = Math.max(y, 0.12), cz = z;
-  triggerFlash(cx, cy + 0.4, cz, 3.4);
+  triggerFlash(cx, cy + 0.4, cz, 2.6);
+  // screen shake voor de lokale speler: dichterbij en laag bij de grond = harder en langer
+  if (localEnt && camera) {
+    const sdx = x - camera.position.x, sdy = (y + 0.2) - camera.position.y, sdz = z - camera.position.z;
+    const sd = Math.hypot(sdx, sdy, sdz);
+    const SR = 28;
+    if (sd < SR) {
+      const near = Math.pow(1 - sd / SR, 1.7);
+      const low = clamp01(1 - Math.max(0, y) / 2.4);
+      addCamShake((0.06 + 0.46 * near) * (0.5 + 0.5 * low), 0.25 + 0.85 * near * (0.55 + 0.45 * low));
+    }
+  }
   // witte kernflits van de ontploffing
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 6; i++) {
     spawnSpark(cx + (Math.random() - 0.5) * 0.4, cy + 0.3 + Math.random() * 0.6, cz + (Math.random() - 0.5) * 0.4,
       (Math.random() - 0.5) * 1.5, 1.2 + Math.random() * 2.0, (Math.random() - 0.5) * 1.5,
-      1.0, 0.95, 0.8, 1.6 + Math.random() * 1.6, 0.22 + Math.random() * 0.16, 0);
+      1.0, 0.95, 0.8, 1.3 + Math.random() * 1.2, 0.22 + Math.random() * 0.16, 0);
   }
   // opstijgende vuurbal
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 16; i++) {
     const a = Math.random() * TAU, r = Math.random() * 0.9;
     spawnSpark(cx + Math.cos(a) * r, cy + 0.2 + Math.random() * 0.8, cz + Math.sin(a) * r,
       Math.cos(a) * (0.4 + Math.random() * 1.4), 2.2 + Math.random() * 2.6, Math.sin(a) * (0.4 + Math.random() * 1.4),
       1.0, 0.62 + Math.random() * 0.3, 0.24, 0.9 + Math.random() * 1.1, 0.30 + Math.random() * 0.26, -1.5);
   }
-  // vuurvonken die wegschieten
-  for (let i = 0; i < 12; i++) {
-    const a = Math.random() * TAU, e = Math.random() * PI - PI * 0.5, sp = 2.5 + Math.random() * 7;
-    spawnSpark(cx, cy + 0.15, cz, Math.cos(a) * Math.cos(e) * sp, Math.sin(e) * sp + 2.0, Math.sin(a) * Math.cos(e) * sp,
-      1.0, 0.62 + Math.random() * 0.3, 0.22, 0.09 + Math.random() * 0.1, 0.28 + Math.random() * 0.3, 14);
+  // vonken die in alle richtingen wegschieten
+  for (let i = 0; i < 64; i++) {
+    const u = Math.random() * 2 - 1, a = Math.random() * TAU, r = Math.sqrt(Math.max(0, 1 - u * u));
+    const sp = 5 + Math.random() * 9;
+    spawnSpark(cx, cy + 0.2, cz, r * Math.cos(a) * sp, u * sp + 1.5, r * Math.sin(a) * sp,
+      1.0, 0.6 + Math.random() * 0.3, 0.2, 0.08 + Math.random() * 0.09, 0.3 + Math.random() * 0.35, 12);
   }
   // korte vuurbal
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < 24; i++) {
     spawnSpark(cx + (Math.random() - 0.5) * 0.5, cy + 0.2 + Math.random() * 0.5, cz + (Math.random() - 0.5) * 0.5,
       (Math.random() - 0.5) * 1.2, 0.8 + Math.random(), (Math.random() - 0.5) * 1.2,
       1.0, 0.72, 0.3, 0.9 + Math.random() * 0.9, 0.16 + Math.random() * 0.12, 0);
   }
-  spawnSmokeBurst(cx, cy + 0.2, cz);
+  spawnSmokeBurst(cx, cy + 0.3, cz, 9, 1.1);
+  spawnDebrisBurst(cx, cy + 0.2, cz, 22);
   // schokgolf-ring
-  for (let i = 0; i < 16; i++) {
-    const a = (i / 16) * TAU;
+  for (let i = 0; i < 24; i++) {
+    const a = (i / 12) * TAU;
     const sp = 14 + Math.random() * 4;
     spawnSpark(cx, cy + 0.15, cz, Math.cos(a) * sp, 0.6 + Math.random() * 1.4, Math.sin(a) * sp,
       1.0, 0.7 + Math.random() * 0.2, 0.35, 0.12 + Math.random() * 0.1, 0.22 + Math.random() * 0.12, 6);
-  }
-  // scherm-schok voor de lokale speler (korter bij = harder)
-  if (!remote && localEnt && localEnt.alive) {
-    const sdx = localEnt.x - x, sdz = localEnt.z - z;
-    const k = clamp01(1 - Math.hypot(sdx, sdz) / 22);
-    if (k > 0) { shakeT = Math.max(shakeT, 0.35 + 0.25 * k); shakeAmt = Math.max(shakeAmt, 0.06 + 0.12 * k); }
   }
   if (remote) sfx3d('explosion', 1.15, listenerPos(), x, y, z); else sfx('explosion', 1.0);
 }
@@ -6698,7 +6897,8 @@ function explodeGrenade(g) {
 function resolveShot(shooter, ox, oy, oz, dx, dy, dz, mx, my, mz, C, opts = {}) {
   const apply = opts.apply !== false;
   const maxT = Math.min(150, (C.range[1] || 80) * 1.35 + 12);
-  const tW = rayWorld(ox, oy, oz, dx, dy, dz, maxT, HIT_NORMAL, 0, null, false);
+  // includeNoRay=true: kogels moeten ook op verhoogde vloeren/dunne platformen botsen
+  const tW = rayWorld(ox, oy, oz, dx, dy, dz, maxT, HIT_NORMAL, 0, null, false, true);
   const hitWorld = Number.isFinite(tW) && tW < maxT;
   const wnX = HIT_NORMAL.x, wnY = HIT_NORMAL.y, wnZ = HIT_NORMAL.z;
   let bestT = hitWorld ? tW : maxT;
@@ -6729,11 +6929,11 @@ function resolveShot(shooter, ox, oy, oz, dx, dy, dz, mx, my, mz, C, opts = {}) 
     dmg = (C.dmg[zone] ?? C.dmg.torso) * f;
     if (shooter.isBot) dmg *= 0.72;
     const col = zone === 'head' ? [1.0, 0.84, 0.38] : [1.0, 0.42, 0.3];
-    spawnImpactSparks(hx, hy, hz, -dx, -dy, -dz, col, zone === 'head' ? 8 : 5, 1.0);
+    spawnImpactSparks(hx, hy, hz, -dx, -dy, -dz, col, zone === 'head' ? 16 : 10, 1.1);
     if (apply) killed = applyDamage(target, dmg, shooter, zone, hx, hy, hz, dx, dy, dz, C.weapon);
   } else if (hitWorld) {
     spawnMark(hx, hy, hz, wnX, wnY, wnZ, 0.11);
-    spawnImpactSparks(hx, hy, hz, wnX, wnY, wnZ, [1.0, 0.78, 0.46], 5, 0.9);
+    spawnImpactSparks(hx, hy, hz, wnX, wnY, wnZ, [1.0, 0.78, 0.46], 11, 1.15);
   }
   spawnTracer(mx, my, mz, hx, hy, hz, C.tracer[0], C.tracer[1], C.tracer[2], C.bulletSpeed || 350);
   const res = {
@@ -6984,7 +7184,7 @@ function updateBotAI(ent, dt) {
       ai.firing = true; ai.burstT = C.auto ? 0.45 + Math.random() * 0.75 : 0.1;
     }
     const maxUse = (C.range[1] || 70) * 0.95;
-    wantFire = ai.firing && aimed && dist < Math.max(24, maxUse);
+    wantFire = ai.firing && aimed && (C.melee ? dist < (C.reach || 2.3) + 0.3 : dist < Math.max(24, maxUse));
     // beweging gevecht
     const pref = (BOT_PREF_RANGE[ent.cls] || 13) * (0.8 + ai.skill * 0.4);
     const toward = dist > pref ? 1 : dist < pref * 0.5 ? -1 : 0;
@@ -6999,7 +7199,7 @@ function updateBotAI(ent, dt) {
       const mv = botFollowPath(ent, tgt.x, tgt.z);
       if (mv) { moveX = mv.x; moveZ = mv.z; }
     }
-    cmd.ads = (ent.cls === 'hunter' || ent.cls === 'bulwark') ? dist > 5 : (dist > 11 && dist < 32);
+    cmd.ads = C.melee ? false : ((ent.cls === 'hunter' || ent.cls === 'bulwark') ? dist > 5 : (dist > 11 && dist < 32));
     if (ai.jumpT <= 0 && dist < 18 && ent.grounded) { ai.jumpPulse = 0.09; ai.jumpT = 2.4 + Math.random() * 4; }
     if (ai.slideT <= 0 && toward > 0 && dist > 12 && ent.slideCd <= 0 && ent.grounded) { ai.slidePulse = 0.1; ai.slideT = 3.5 + Math.random() * 4; }
     cmd.reload = false;
@@ -7231,11 +7431,12 @@ function updateMatch(dt) {
 }
 
 // host verwerkt een schot van een remote client
-function hostHandleRemoteShot(shooter, ox, oy, oz, dx, dy, dz) {
+function hostHandleRemoteShot(shooter, ox, oy, oz, dx, dy, dz, sw) {
   if (!match || match.over || !shooter || !shooter.alive) return null;
   const C = CLASSES[shooter.cls] || CLASSES.triggerman;
   const dl = Math.hypot(dx, dy, dz) || 1; dx /= dl; dy /= dl; dz /= dl;
   const mx = ox + dx * 0.5, my = oy + dy * 0.5, mz = oz + dz * 0.5;
+  if (C.melee) return meleeAttack(shooter, C, { apply: true, kind: sw > 0 ? sw - 1 : null });
   const res = resolveShot(shooter, ox, oy, oz, dx, dy, dz, mx, my, mz, C, { apply: true });
   if (shooter.actor) actorOnFire(shooter); else shooter.flashT = 0.06;
   sfx3d(C.sfx, 0.7, listenerPos(), shooter.x, shooter.y + 1.3, shooter.z);
@@ -7248,6 +7449,12 @@ function isLocalScoped() {
   const C = CLASSES[localEnt.cls] || CLASSES.triggerman;
   return !!C.scope && (localEnt.adsAmt || 0) > 0.72;
 }
+let camShakeT = 0, camShakeDur = 0.001, camShakeAmp = 0, camShakeClock = 0;
+function addCamShake(amp, dur) {
+  if (!(amp > 0) || !(dur > 0)) return;
+  const cur = camShakeDur > 0 ? camShakeAmp * clamp01(camShakeT / camShakeDur) : 0;
+  if (amp >= cur) { camShakeAmp = amp; camShakeDur = dur; camShakeT = dur; }
+}
 function updateCameraFromLocal(dt) {
   if (!localEnt) return;
   const e = localEnt, C = CLASSES[e.cls] || CLASSES.triggerman;
@@ -7257,18 +7464,23 @@ function updateCameraFromLocal(dt) {
   const rollT = dead ? 0.3 : clamp(-lat * 0.0042 - (e.slideAmt || 0) * 0.035, -0.085, 0.085);
   e.camRoll = damp(e.camRoll || 0, rollT, 10, dt);
   const eye = e.y + e.eyeH + e.stepOff + e.camDip + e.camEyeY;
-  if (shakeT > 0) {
-    shakeT = Math.max(0, shakeT - dt);
-    const sx = (Math.random() * 2 - 1) * shakeAmt * (shakeT / 0.6);
-    const sy = (Math.random() * 2 - 1) * shakeAmt * (shakeT / 0.6);
-    const sz = (Math.random() * 2 - 1) * shakeAmt * (shakeT / 0.6);
-    camera.position.set(e.x + sx, eye + sy, e.z + sz);
-    if (shakeT <= 0) shakeAmt = 0;
-  } else {
-    camera.position.set(e.x, eye, e.z);
+  camera.position.set(e.x, eye, e.z);
+  let shX = 0, shY = 0, shR = 0;
+  if (camShakeT > 0) {
+    camShakeT = Math.max(0, camShakeT - dt);
+    const k = camShakeDur > 0 ? clamp01(camShakeT / camShakeDur) : 0;
+    const s = camShakeAmp * k * k;
+    const tt = (camShakeClock += dt);
+    shX = (Math.sin(tt * 93.1) + Math.sin(tt * 57.3 + 1.7)) * 0.5 * s;
+    shY = (Math.sin(tt * 81.7 + 0.6) + Math.sin(tt * 44.9 + 2.4)) * 0.5 * s;
+    shR = Math.sin(tt * 69.3 + 1.1) * s * 0.55;
+    const cy = Math.cos(e.yaw), sy = Math.sin(e.yaw);
+    camera.position.x += shX * cy;
+    camera.position.z -= shX * sy;
+    camera.position.y += shY;
   }
-  const pitchView = dead ? e.pitch * 0.55 + 0.14 : e.pitch + e.recoilVis;
-  camera.rotation.set(clamp(pitchView, -1.53, 1.53), e.yaw, e.camRoll, 'YXZ');
+  const pitchView = (dead ? e.pitch * 0.55 + 0.14 : e.pitch + e.recoilVis) + shY * 0.8;
+  camera.rotation.set(clamp(pitchView, -1.53, 1.53), e.yaw, e.camRoll + shR, 'YXZ');
   const ads = easeInOut(clamp01(e.adsAmt || 0));
   const baseFov = clamp(+settings.fov || 88, 60, 120);
   const sprintKick = dead ? 0 : clamp01(e.sprintAmt || 0) * 6 * (1 - ads);
@@ -7702,7 +7914,8 @@ function netHostMsg(conn, buf) {
       conn.lastShot = now;
       const ox = r.i16() / 100, oy = r.i16() / 100, oz = r.i16() / 100;
       const dx = r.i16() / 32767, dy = r.i16() / 32767, dz = r.i16() / 32767;
-      hostHandleRemoteShot(e, ox, oy, oz, dx, dy, dz);
+      const sw = r.u8();
+      hostHandleRemoteShot(e, ox, oy, oz, dx, dy, dz, sw);
       break;
     }
     case OP.GREN: {
@@ -8028,7 +8241,7 @@ function netOnShot(shooter, mx, my, mz, res) {
   if (net.role !== 'host' || !net.conns.length) return;
   netEventQ.push({
     k: 'SHOT', slot: shooter.slot, mx, my, mz, hx: res.hx, hy: res.hy, hz: res.hz, nx: res.nx, ny: res.ny, nz: res.nz,
-    hw: res.hitWorld ? 1 : 0, tg: res.target ? res.target.slot : 255, zo: ZONE_CODE[res.zone] || 0
+    hw: res.hitWorld ? 1 : 0, tg: res.target ? res.target.slot : 255, zo: ZONE_CODE[res.zone] || 0, sw: res.swing != null ? res.swing + 1 : 0
   });
   if (netEventQ.length > 120) netEventQ.splice(0, netEventQ.length - 120);
 }
@@ -8054,13 +8267,14 @@ function netOnMatchOver(results) {
   netSendAll(netEncodeEvents(netEventQ));
   netEventQ = [];
 }
-function netSendShot(ox, oy, oz, dx, dy, dz) {
+function netSendShot(ox, oy, oz, dx, dy, dz, sw = 0) {
   if (net.role !== 'client' || !net.hostConn || !net.hostConn.open) return;
   const l = Math.hypot(dx, dy, dz) || 1;
-  const w = new NetW(13);
+  const w = new NetW(14);
   w.u8(OP.SHOT);
   w.i16(Math.round(ox * 100)); w.i16(Math.round(oy * 100)); w.i16(Math.round(oz * 100));
   w.i16(Math.round(dx / l * 32767)); w.i16(Math.round(dy / l * 32767)); w.i16(Math.round(dz / l * 32767));
+  w.u8(sw | 0);
   try { net.hostConn.send(w.done()); } catch (e) { }
 }
 function netSendGrenade(x, y, z, vx, vy, vz) {
@@ -8131,7 +8345,7 @@ function netEncodeEvents(list) {
         w.i16(Math.round(ev.mx * 100)); w.i16(Math.round(ev.my * 100)); w.i16(Math.round(ev.mz * 100));
         w.i16(Math.round(ev.hx * 100)); w.i16(Math.round(ev.hy * 100)); w.i16(Math.round(ev.hz * 100));
         w.i16(Math.round(ev.nx * 100)); w.i16(Math.round(ev.ny * 100)); w.i16(Math.round(ev.nz * 100));
-        w.u8((ev.hw ? 1 : 0) | (ev.tg !== 255 ? 2 : 0)); w.u8(ev.zo);
+        w.u8((ev.hw ? 1 : 0) | (ev.tg !== 255 ? 2 : 0)); w.u8(ev.zo); w.u8(clamp(ev.sw | 0, 0, 4));
         break;
       case 'HIT':
         w.u8(EV.HIT); w.u8(ev.v); w.u8(ev.a); w.u8(ev.d); w.u8(ev.z); w.u8(ev.k); w.u8(clamp(Math.round(ev.hp), 0, 255));
@@ -8173,15 +8387,21 @@ function netApplyEvent(r) {
       const mx = r.i16() / 100, my = r.i16() / 100, mz = r.i16() / 100;
       const hx = r.i16() / 100, hy = r.i16() / 100, hz = r.i16() / 100;
       const nx = r.i16() / 100, ny = r.i16() / 100, nz = r.i16() / 100;
-      const fl = r.u8(), zo = ZONE_NAME[r.u8()] || '';
+      const fl = r.u8(), zo = ZONE_NAME[r.u8()] || '', sw = r.u8() - 1;
       const sh = get(slot);
       if (!sh) return;
       const C = CLASSES[sh.cls] || CLASSES.triggerman;
       if (!sh.isLocal) {
-        spawnTracer(mx, my, mz, hx, hy, hz, C.tracer[0], C.tracer[1], C.tracer[2], C.bulletSpeed || 350);
-        sfx3d(C.sfx, 0.7, listenerPos(), sh.x, sh.y + 1.3, sh.z);
-        if (sh.actor) actorOnFire(sh); else sh.flashT = 0.06;
-        if (distToCam(sh) < 15) triggerFlash(mx, my, mz, 0.45);
+        if (C.melee) {
+          // zelfde zwaai-animatie als de aanvaller koos
+          startSwing(sh, sw >= 0 ? sw : null);
+          sfx3d(C.sfx, 0.7, listenerPos(), sh.x, sh.y + 1.3, sh.z);
+        } else {
+          spawnTracer(mx, my, mz, hx, hy, hz, C.tracer[0], C.tracer[1], C.tracer[2], C.bulletSpeed || 350);
+          sfx3d(C.sfx, 0.7, listenerPos(), sh.x, sh.y + 1.3, sh.z);
+          if (sh.actor) actorOnFire(sh); else sh.flashT = 0.06;
+          if (distToCam(sh) < 15) triggerFlash(mx, my, mz, 0.45);
+        }
       }
       if (fl & 2) {
         const col = zo === 'head' ? [1.0, 0.84, 0.38] : [1.0, 0.42, 0.3];
@@ -8506,7 +8726,6 @@ const input = {
   lookYaw: 0, lookPitch: 0, active: false
 };
 let paused = false, pauseOpen = false, fallbackLook = false, hadLock = false;
-let shakeT = 0, shakeAmt = 0;
 let hitmarkT = 0, killpopT = 0, hurtFlashT = 0, sbT = 0, healT = 0, hudHpPrev = 0;
 let partyStatusText = '', partyStatusErr = false;
 let roomMeta = { cfg: null, mapName: 'Arena' };
@@ -8518,6 +8737,7 @@ let stageAspect = 0;
 
 const WEAPON_SHORT = { triggerman: 'AR', runner: 'SMG', hunter: 'SNIPER', bulwark: 'LMG' };
 const WEAPON_ICONS = {
+  knife: '<svg viewBox="0 0 64 24" aria-hidden="true"><path fill="currentColor" d="M4 15h9l2-5h5l3 4h18l7-6 8-3-4 8-6 4H21l-3 3h-5l2-3H4z"/></svg>',
   triggerman: '<svg viewBox="0 0 64 24" aria-hidden="true"><path fill="currentColor" d="M2 10h9V7h4l2 3h19l2-2h5v2h9v3h-7l-2 4h-6l-1 5h-5l1-5H19l-3 4H9l2-4H2z"/></svg>',
   runner: '<svg viewBox="0 0 64 24" aria-hidden="true"><path fill="currentColor" d="M7 10h8V7h4l2 3h13l2-2h5v2h8v3h-6l-2 4h-6l-1 5h-5l1-5H20l-3 4h-6l2-4H7z"/></svg>',
   hunter: '<svg viewBox="0 0 64 24" aria-hidden="true"><path fill="currentColor" d="M1 11h10V9h3l1 2h25l2-2h5v2h12v3H50l-2 3h-8l-1 6h-5l1-6H22l-3 3h-6l2-3H1z"/><rect x="22" y="5" width="13" height="3" fill="currentColor"/></svg>',
@@ -9095,7 +9315,6 @@ function buildSettingsUi() {
   bindTog('sDyn', 'dynamicRes', () => { if (!settings.dynamicRes) resetDynRes(); });
   bindTog('sPerf', 'showFps', () => { if (typeof updateFpsHud === 'function') updateFpsHud(); });
   bindTog('sInv', 'invertY');
-  bindTog('sVolSmoke', 'volumetricSmoke', (v) => { if (smkMat) { smkMat.depthTest = !v; smkMat.needsUpdate = true; } });
   const reset = $id('bindsReset');
   if (reset) reset.addEventListener('click', () => {
     settings.binds = Object.assign({}, DEFAULT_BINDS); saveSettings(); rebuildBindMap(); renderBinds(); sfx('ui', 0.5);
@@ -9141,7 +9360,7 @@ function syncSettingsUi() {
   const qSeg = $id('qSeg'); if (qSeg) qSeg.querySelectorAll('button').forEach(b => b.classList.toggle('on', (+b.dataset.q) === (+settings.renderScale)));
   const fpsSeg = $id('fpsSeg'); if (fpsSeg) fpsSeg.querySelectorAll('button').forEach(b => b.classList.toggle('on', (+b.dataset.f) === (+settings.targetFps)));
   const chk = (id, v) => { const n = $id(id); if (n) n.checked = !!v; };
-  chk('sDyn', settings.dynamicRes); chk('sPerf', settings.showFps); chk('sInv', settings.invertY); chk('sVolSmoke', settings.volumetricSmoke);
+  chk('sDyn', settings.dynamicRes); chk('sPerf', settings.showFps); chk('sInv', settings.invertY);
 }
 
 // ============================================================
@@ -9780,15 +9999,16 @@ function updateHud(dt) {
     el.weaponSlots.dataset.v = e.cls;
     el.weaponSlots.innerHTML = '<div class="wslot on">' + (WEAPON_ICONS[e.cls] || WEAPON_ICONS.triggerman) + '<span>' + escHtml(C.weapon) + '</span></div>';
   }
-  hudTxt(el.ammoNum, 'ammoN', String(e.mag));
-  hudTxt(el.ammoRes, 'ammoR', String(e.reserve));
+  const meleeW = !!C.melee;
+  hudTxt(el.ammoNum, 'ammoN', meleeW ? '∞' : String(e.mag));
+  hudTxt(el.ammoRes, 'ammoR', meleeW ? '' : String(e.reserve));
   if (el.hpAvatar) {
     const ak = e.cls + '|' + (e.accent || '');
     if (el.hpAvatar.dataset.v !== ak) { el.hpAvatar.dataset.v = ak; el.hpAvatar.innerHTML = characterAvatarSvg(e.cls, e.accent); }
   }
   hudTxt(el.pingNum, 'pingN', String(net.role === 'client' && net.ping > 0 ? Math.round(net.ping) : 0));
   hudTxt(el.teamLabel, 'teamL', String(e.name || settings.name || 'You'));
-  hudCls(el.ammoPanel, 'ammoP', 'low', e.mag <= Math.max(2, C.mag * 0.2) && !e.reloading);
+  hudCls(el.ammoPanel, 'ammoP', 'low', !meleeW && e.mag <= Math.max(2, C.mag * 0.2) && !e.reloading);
   hudCls(el.ammoPanel, 'ammoP', 'reloading', !!e.reloading);
   hudCss(el.reloadFill, 'rlF', (e.reloading ? Math.round(clamp01(e.reloadAmt) * 100) : 0) + '%', 'width');
 
@@ -10120,7 +10340,6 @@ function frame(now) {
   if (net.role === 'client') netClientCheckInactive(rawDt);
 
   if (match && !paused) updateCameraFromLocal(simDt);
-  if (shakeT > 0) { shakeT = Math.max(0, shakeT - rawDt); if (shakeT <= 0) shakeAmt = 0; }
 
   if (!paused) {
     U.uTime.value += simDt;
